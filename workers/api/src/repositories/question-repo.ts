@@ -2,7 +2,7 @@ import { ApiError } from '../utils/errors.ts';
 import { parseJson, parseStringArray, toJson } from '../utils/json.ts';
 import type { QuestionOption, QuestionRecord, QuestionStatus, QuestionType } from '../types/models.ts';
 
-interface QuestionRow {
+export interface QuestionRow {
   id: string;
   type: QuestionType;
   subject: string;
@@ -137,9 +137,13 @@ export async function listQuestions(
 }
 
 export async function findQuestionById(db: D1Database, id: string, includeDeleted = false): Promise<QuestionRecord | null> {
-  const sql = includeDeleted ? 'SELECT * FROM questions WHERE id = ?' : 'SELECT * FROM questions WHERE id = ? AND deleted_at IS NULL';
-  const row = await db.prepare(sql).bind(id).first<QuestionRow>();
+  const row = await questionByIdStatement(db, id, includeDeleted).first<QuestionRow>();
   return row ? mapQuestion(row) : null;
+}
+
+export function questionByIdStatement(db: D1Database, id: string, includeDeleted = false): D1PreparedStatement {
+  const sql = includeDeleted ? 'SELECT * FROM questions WHERE id = ?' : 'SELECT * FROM questions WHERE id = ? AND deleted_at IS NULL';
+  return db.prepare(sql).bind(id);
 }
 
 export interface InsertQuestionInput {

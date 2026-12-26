@@ -1,6 +1,8 @@
 /**
- * 构建后生成 Service Worker：预缓存所有带 hash 的静态资源。
- * - 二次访问：资源全部走缓存，零网络往返
+ * 构建后生成 Service Worker：只预缓存入口壳资源，其余带 hash 的懒加载 chunk
+ * 在首次访问对应页面时由 fetch 处理器按需缓存。
+ * - 首访不会为了「离线全站」把管理端等所有懒加载 chunk 全部下载一遍
+ * - 二次访问：已访问过的页面资源走缓存，零网络往返
  * - 弱网/离线：仍能打开已访问过的页面
  * - 发版后：cache 名随资源 hash 变化，旧缓存自动清理
  */
@@ -16,10 +18,21 @@ if (!existsSync(manifestPath)) {
 }
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const files = new Set();
-for (const entry of Object.values(manifest)) {
+
+// 只沿静态 imports 收集入口壳；dynamicImports 对应的路由 chunk 交给运行时按需缓存
+const visited = new Set();
+function addManifestChunk(key) {
+  if (visited.has(key)) return;
+  visited.add(key);
+  const entry = manifest[key];
+  if (!entry) return;
   if (entry.file) files.add('/' + entry.file);
   for (const css of entry.css ?? []) files.add('/' + css);
   for (const asset of entry.assets ?? []) files.add('/' + asset);
+  for (const imported of entry.imports ?? []) addManifestChunk(imported);
+}
+for (const [key, entry] of Object.entries(manifest)) {
+  if (entry.isEntry) addManifestChunk(key);
 }
 for (const extra of [
   '/',

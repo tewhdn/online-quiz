@@ -18,14 +18,14 @@ import {
   findPracticeSession,
   finishPracticeSession as finishSessionRecord,
   findAnswerBySessionQuestion,
-  insertAnswerRecord,
-  incrementPracticeSession,
-  upsertWrongQuestion,
+  saveAnswerWithProgress,
+  loadAnswerContext,
   listSessionAnswers,
 } from '../repositories/practice-repo.ts';
 import { writeAudit } from '../repositories/content-repo.ts';
 import { findSimilarStem, type DuplicateCandidate } from './dedupe.ts';
 import { logWarn } from '../utils/logger.ts';
+import type { RateLimitProbe } from '../middleware/rate-limit.ts';
 import type { AuthUser } from '../types/env.ts';
 import type { PublicQuestion, QuestionRecord, QuestionStatus, QuestionType } from '../types/models.ts';
 
@@ -155,17 +155,22 @@ export async function startPracticeSession(
     } else {
       const perType: QuestionType[] = ['single', 'multiple', 'boolean'];
       const seen = new Set<string>();
-      for (const t of perType) {
-        // 每种题型都按总数量抽取，最后打乱截断，避免某一题型题量少时导致练习题目不足
-        const batch = await questions.pickRandomQuestions(db, {
-          type: t,
-          subject: input.subject || undefined,
-          categoryIds: input.categoryId ? [input.categoryId] : undefined,
-          knowledgePoints: input.knowledgePoint ? [input.knowledgePoint] : undefined,
-          difficulty: input.difficulty ?? null,
-          count,
-          order: input.mode === 'sequence' ? 'sequence' : 'random',
-        });
+      // 每种题型都按总数量抽取，最后打乱截断，避免某一题型题量少时导致练习题目不足。
+      // 三种题型的抽题互不依赖，并行查询，减少「开始练习」的等待。
+      const batches = await Promise.all(
+        perType.map((t) =>
+          questions.pickRandomQuestions(db, {
+            type: t,
+            subject: input.subject || undefined,
+            categoryIds: input.categoryId ? [input.categoryId] : undefined,
+            knowledgePoints: input.knowledgePoint ? [input.knowledgePoint] : undefined,
+            difficulty: input.difficulty ?? null,
+            count,
+            order: input.mode === 'sequence' ? 'sequence' : 'random',
+          }),
+        ),
+      );
+      for (const batch of batches) {
         for (const item of batch) {
           if (!seen.has(item.id)) {
             seen.add(item.id);
@@ -243,61 +248,73 @@ export async function submitAnswer(
   db: D1Database,
   user: AuthUser,
   input: { questionId: string; sessionId?: string | null; answer: unknown; timeSpentMs?: number },
+  rateLimit?: RateLimitProbe,
 ): Promise<AnswerResult> {
-  const question = await questions.findQuestionById(db, input.questionId);
+  const sessionId = input.sessionId ?? null;
+
+  // 限流 + 题目 + 练习会话 + 是否已提交过合并进一次 D1 batch。
+  // D1 库是单线程顺序执行查询的，分开 await 会把每次数据库往返的等待叠加起来。
+  let loaded;
+  try {
+    loaded = await loadAnswerContext(db, { questionId: input.questionId, sessionId }, rateLimit?.statements ?? []);
+  } catch (error) {
+    if (!rateLimit) throw error;
+    // 限流表异常不应阻断答题（与 enforceRateLimit 的降级语义一致）：去掉限流语句重试读取
+    console.error('rate_limit_batch_error', String(error).slice(0, 200));
+    loaded = await loadAnswerContext(db, { questionId: input.questionId, sessionId }, []);
+    rateLimit = undefined;
+  }
+  if (rateLimit) {
+    const oldRow = (loaded.extraResults[0]?.results?.[0] ?? null) as { count: number; window_start: number } | null;
+    rateLimit.check(oldRow);
+  }
+  const { question, session, existing } = loaded.context;
   if (!question || question.status !== 'published') throw ApiError.notFound('题目不存在或未发布');
 
-  let session = null;
   let source: 'practice' | 'mistake' | 'favorite' = 'practice';
-  if (input.sessionId) {
-    session = await findPracticeSession(db, input.sessionId);
+  if (sessionId) {
     if (!session || session.userId !== user.id) throw ApiError.notFound('练习不存在');
     if (session.status !== 'active') throw ApiError.conflict('该练习已结束，请重新开始');
     if (!session.questionIds.includes(question.id)) throw ApiError.badRequest('该题不属于当前练习');
     if (session.mode === 'mistake') source = 'mistake';
     if (session.mode === 'favorite') source = 'favorite';
-    const existing = await findAnswerBySessionQuestion(db, session.id, question.id);
     if (existing) {
       // 幂等：重复提交返回既有判分结果，不重复计数
-      return {
-        questionId: question.id,
-        isCorrect: existing.isCorrect,
-        correctAnswer: question.answer,
-        explanation: question.explanation,
-        duplicate: true,
-        answeredAt: existing.createdAt,
-        questionType: question.type,
-      };
+      return duplicateAnswerResult(question, existing);
     }
   }
 
   const isCorrect = gradeAnswer(question.type, question.answer, input.answer);
   const now = nowMs();
   const timeSpentMs = Math.max(0, Math.min(Number(input.timeSpentMs) || 0, 3_600_000));
-  await insertAnswerRecord(db, {
-    id: newId('ar'),
-    userId: user.id,
-    sessionId: session?.id ?? null,
-    questionId: question.id,
-    questionType: question.type,
-    userAnswer: Array.isArray(input.answer)
-      ? input.answer.map(String)
-      : input.answer === undefined || input.answer === null
-        ? []
-        : [String(input.answer)],
-    isCorrect,
-    timeSpentMs,
-    source,
-    createdAt: now,
-  });
-  if (session) await incrementPracticeSession(db, session.id, isCorrect);
-  await upsertWrongQuestion(db, {
-    id: newId('wq'),
-    userId: user.id,
-    questionId: question.id,
-    isCorrect,
-    now,
-  });
+  try {
+    await saveAnswerWithProgress(db, {
+      record: {
+        id: newId('ar'),
+        userId: user.id,
+        sessionId: session?.id ?? null,
+        questionId: question.id,
+        questionType: question.type,
+        userAnswer: Array.isArray(input.answer)
+          ? input.answer.map(String)
+          : input.answer === undefined || input.answer === null
+            ? []
+            : [String(input.answer)],
+        isCorrect,
+        timeSpentMs,
+        source,
+        createdAt: now,
+      },
+      wrongId: newId('wq'),
+    });
+  } catch (error) {
+    // 并发重复提交：batch 中插入答题记录触发唯一约束，整批回滚；返回先落库的结果
+    if (session && String(error).includes('UNIQUE')) {
+      const raced = await findAnswerBySessionQuestion(db, session.id, question.id);
+      if (raced) return duplicateAnswerResult(question, raced);
+    }
+    throw error;
+  }
 
   return {
     questionId: question.id,
@@ -306,6 +323,21 @@ export async function submitAnswer(
     explanation: question.explanation,
     duplicate: false,
     answeredAt: now,
+    questionType: question.type,
+  };
+}
+
+function duplicateAnswerResult(
+  question: QuestionRecord,
+  existing: { isCorrect: boolean; createdAt: number },
+): AnswerResult {
+  return {
+    questionId: question.id,
+    isCorrect: existing.isCorrect,
+    correctAnswer: question.answer,
+    explanation: question.explanation,
+    duplicate: true,
+    answeredAt: existing.createdAt,
     questionType: question.type,
   };
 }
@@ -1001,9 +1033,12 @@ export async function getPracticeSessionView(
 }> {
   const session = await findPracticeSession(db, sessionId);
   if (!session || session.userId !== user.id) throw ApiError.notFound('练习不存在');
-  const records = await questions.findQuestionsByIds(db, session.questionIds);
+  const [records, answers] = await Promise.all([
+    questions.findQuestionsByIds(db, session.questionIds),
+    listSessionAnswers(db, session.id),
+  ]);
   const favorites = await favoriteIdsOf(db, user.id, records.map((item) => item.id));
-  const answers = await listSessionAnswers(db, session.id);
+  const recordMap = new Map(records.map((item) => [item.id, item]));
   return {
     session: {
       id: session.id,
@@ -1017,7 +1052,7 @@ export async function getPracticeSessionView(
     },
     questions: records.map((item) => toPublicQuestion(item, favorites.has(item.id))),
     answers: answers.map((item) => {
-      const record = records.find((question) => question.id === item.questionId);
+      const record = recordMap.get(item.questionId);
       return {
         questionId: item.questionId,
         isCorrect: item.isCorrect,

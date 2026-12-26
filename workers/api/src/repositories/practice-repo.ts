@@ -1,7 +1,7 @@
 import { ApiError } from '../utils/errors.ts';
 import { toJson } from '../utils/json.ts';
 import { startOfDay } from '../utils/time.ts';
-import { mapQuestion } from './question-repo.ts';
+import { mapQuestion, questionByIdStatement, type QuestionRow } from './question-repo.ts';
 import type { QuestionRecord, QuestionType } from '../types/models.ts';
 
 export interface PracticeSessionRecord {
@@ -30,6 +30,22 @@ interface PracticeSessionRow {
   status: 'active' | 'finished';
   started_at: number;
   finished_at: number | null;
+}
+
+export function mapPracticeSessionRow(row: PracticeSessionRow): PracticeSessionRecord {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    mode: row.mode,
+    filters: safeJson(row.filters),
+    questionIds: safeArray(row.question_ids),
+    totalQuestions: row.total_questions,
+    answeredCount: row.answered_count,
+    correctCount: row.correct_count,
+    status: row.status,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+  };
 }
 
 export async function createPracticeSession(
@@ -67,21 +83,12 @@ export async function createPracticeSession(
 }
 
 export async function findPracticeSession(db: D1Database, id: string): Promise<PracticeSessionRecord | null> {
-  const row = await db.prepare('SELECT * FROM practice_sessions WHERE id = ?').bind(id).first<PracticeSessionRow>();
-  if (!row) return null;
-  return {
-    id: row.id,
-    userId: row.user_id,
-    mode: row.mode,
-    filters: safeJson(row.filters),
-    questionIds: safeArray(row.question_ids),
-    totalQuestions: row.total_questions,
-    answeredCount: row.answered_count,
-    correctCount: row.correct_count,
-    status: row.status,
-    startedAt: row.started_at,
-    finishedAt: row.finished_at,
-  };
+  const row = await practiceSessionByIdStatement(db, id).first<PracticeSessionRow>();
+  return row ? mapPracticeSessionRow(row) : null;
+}
+
+export function practiceSessionByIdStatement(db: D1Database, id: string): D1PreparedStatement {
+  return db.prepare('SELECT * FROM practice_sessions WHERE id = ?').bind(id);
 }
 
 export async function incrementPracticeSession(
@@ -89,15 +96,22 @@ export async function incrementPracticeSession(
   sessionId: string,
   isCorrect: boolean,
 ): Promise<void> {
-  await db
+  await practiceSessionIncrementStatement(db, sessionId, isCorrect).run();
+}
+
+function practiceSessionIncrementStatement(
+  db: D1Database,
+  sessionId: string,
+  isCorrect: boolean,
+): D1PreparedStatement {
+  return db
     .prepare(
       `UPDATE practice_sessions
        SET answered_count = answered_count + 1,
            correct_count = correct_count + ?
        WHERE id = ?`,
     )
-    .bind(isCorrect ? 1 : 0, sessionId)
-    .run();
+    .bind(isCorrect ? 1 : 0, sessionId);
 }
 
 export async function finishPracticeSession(db: D1Database, sessionId: string, finishedAt: number): Promise<void> {
@@ -151,48 +165,98 @@ export async function findAnswerBySessionQuestion(
   sessionId: string,
   questionId: string,
 ): Promise<AnswerRecord | null> {
-  const row = await db
-    .prepare('SELECT * FROM answer_records WHERE session_id = ? AND question_id = ?')
-    .bind(sessionId, questionId)
-    .first<AnswerRecordRow>();
+  const row = await answerBySessionQuestionStatement(db, sessionId, questionId).first<AnswerRecordRow>();
   return row ? mapAnswerRecord(row) : null;
 }
 
-export async function insertAnswerRecord(
+export function answerBySessionQuestionStatement(
   db: D1Database,
-  input: {
-    id: string;
-    userId: string;
-    sessionId: string | null;
-    questionId: string;
-    questionType: QuestionType;
-    userAnswer: string[];
-    isCorrect: boolean;
-    timeSpentMs: number;
-    source: 'practice' | 'mistake' | 'favorite' | 'exam';
-    createdAt: number;
-  },
-): Promise<void> {
+  sessionId: string,
+  questionId: string,
+): D1PreparedStatement {
+  return db.prepare('SELECT * FROM answer_records WHERE session_id = ? AND question_id = ?').bind(sessionId, questionId);
+}
+
+export interface AnswerContext {
+  question: QuestionRecord | null;
+  session: PracticeSessionRecord | null;
+  existing: AnswerRecord | null;
+}
+
+/**
+ * 提交答案前需要的题目、练习会话、是否已答题，一次 D1 batch 读完。
+ * extraLeadingStatements 允许调用方把限流等独立语句合进同一个请求，进一步减少数据库往返。
+ */
+export async function loadAnswerContext(
+  db: D1Database,
+  input: { questionId: string; sessionId: string | null },
+  extraLeadingStatements: D1PreparedStatement[] = [],
+): Promise<{ context: AnswerContext; extraResults: Array<{ results?: unknown[] }> }> {
+  const statements: D1PreparedStatement[] = [
+    ...extraLeadingStatements,
+    questionByIdStatement(db, input.questionId),
+  ];
+  if (input.sessionId) {
+    statements.push(practiceSessionByIdStatement(db, input.sessionId));
+    statements.push(answerBySessionQuestionStatement(db, input.sessionId, input.questionId));
+  }
+  const results = (await db.batch(statements)) as Array<{ results?: unknown[] }>;
+  const extraResults = results.slice(0, extraLeadingStatements.length);
+  let index = extraLeadingStatements.length;
+  const questionRow = (results[index++]?.results?.[0] ?? null) as QuestionRow | null;
+  let sessionRow: PracticeSessionRow | null = null;
+  let answerRow: AnswerRecordRow | null = null;
+  if (input.sessionId) {
+    sessionRow = (results[index++]?.results?.[0] ?? null) as PracticeSessionRow | null;
+    answerRow = (results[index++]?.results?.[0] ?? null) as AnswerRecordRow | null;
+  }
+  return {
+    context: {
+      question: questionRow ? mapQuestion(questionRow) : null,
+      session: sessionRow ? mapPracticeSessionRow(sessionRow) : null,
+      existing: answerRow ? mapAnswerRecord(answerRow) : null,
+    },
+    extraResults,
+  };
+}
+
+export interface AnswerRecordInput {
+  id: string;
+  userId: string;
+  sessionId: string | null;
+  questionId: string;
+  questionType: QuestionType;
+  userAnswer: string[];
+  isCorrect: boolean;
+  timeSpentMs: number;
+  source: 'practice' | 'mistake' | 'favorite' | 'exam';
+  createdAt: number;
+}
+
+function answerRecordInsertStatement(db: D1Database, input: AnswerRecordInput): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO answer_records
+        (id, user_id, session_id, question_id, question_type, user_answer, is_correct, time_spent_ms, source, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      input.id,
+      input.userId,
+      input.sessionId,
+      input.questionId,
+      input.questionType,
+      toJson(input.userAnswer),
+      input.isCorrect ? 1 : 0,
+      Math.max(0, Math.min(input.timeSpentMs, 3_600_000)),
+      input.source,
+      input.createdAt,
+    );
+}
+
+export async function insertAnswerRecord(db: D1Database, input: AnswerRecordInput): Promise<void> {
   try {
-    await db
-      .prepare(
-        `INSERT INTO answer_records
-          (id, user_id, session_id, question_id, question_type, user_answer, is_correct, time_spent_ms, source, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        input.id,
-        input.userId,
-        input.sessionId,
-        input.questionId,
-        input.questionType,
-        toJson(input.userAnswer),
-        input.isCorrect ? 1 : 0,
-        Math.max(0, Math.min(input.timeSpentMs, 3_600_000)),
-        input.source,
-        input.createdAt,
-      )
-      .run();
+    await answerRecordInsertStatement(db, input).run();
   } catch (error) {
     if (String(error).includes('UNIQUE')) {
       throw ApiError.conflict('该题已经提交过答案，请勿重复提交');
@@ -209,19 +273,24 @@ export async function upsertWrongQuestion(
   db: D1Database,
   input: { id: string; userId: string; questionId: string; isCorrect: boolean; now: number },
 ): Promise<void> {
+  await wrongQuestionStatement(db, input).run();
+}
+
+function wrongQuestionStatement(
+  db: D1Database,
+  input: { id: string; userId: string; questionId: string; isCorrect: boolean; now: number },
+): D1PreparedStatement {
   if (input.isCorrect) {
     // 只更新已在错题本中的题目，避免把每道答对的题都塞进错题本
-    await db
+    return db
       .prepare(
         `UPDATE wrong_questions
          SET attempt_count = attempt_count + 1, last_result = 1, updated_at = ?
          WHERE user_id = ? AND question_id = ?`,
       )
-      .bind(input.now, input.userId, input.questionId)
-      .run();
-    return;
+      .bind(input.now, input.userId, input.questionId);
   }
-  await db
+  return db
     .prepare(
       `INSERT INTO wrong_questions
         (id, user_id, question_id, wrong_count, attempt_count, last_result, last_wrong_at, mastered, created_at, updated_at)
@@ -234,8 +303,32 @@ export async function upsertWrongQuestion(
          mastered = 0,
          updated_at = excluded.updated_at`,
     )
-    .bind(input.id, input.userId, input.questionId, input.now, input.now, input.now)
-    .run();
+    .bind(input.id, input.userId, input.questionId, input.now, input.now, input.now);
+}
+
+/**
+ * 提交答案时一次 batch 写完：答题记录 + 练习进度 + 错题本。
+ * 三条写入在同一个事务里，既减少数据库往返，也避免中途失败造成计数不一致。
+ */
+export async function saveAnswerWithProgress(
+  db: D1Database,
+  input: { record: AnswerRecordInput; wrongId: string },
+): Promise<void> {
+  const { record } = input;
+  const statements: D1PreparedStatement[] = [answerRecordInsertStatement(db, record)];
+  if (record.sessionId) {
+    statements.push(practiceSessionIncrementStatement(db, record.sessionId, record.isCorrect));
+  }
+  statements.push(
+    wrongQuestionStatement(db, {
+      id: input.wrongId,
+      userId: record.userId,
+      questionId: record.questionId,
+      isCorrect: record.isCorrect,
+      now: record.createdAt,
+    }),
+  );
+  await db.batch(statements);
 }
 
 /** 错题重练抽题：优先最近答错的、未掌握的题目。 */

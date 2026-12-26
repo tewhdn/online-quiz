@@ -257,6 +257,60 @@ export async function findSession(db: D1Database, tokenHash: string): Promise<Se
     .first<SessionRow>();
 }
 
+export interface SessionAuthUser {
+  id: string;
+  username: string;
+  role: 'admin' | 'user';
+  status: 'active' | 'disabled' | 'deleted';
+  mustChangePassword: boolean;
+  displayName: string | null;
+}
+
+/**
+ * 一次 JOIN 取回会话和用户，省掉鉴权时「查会话 → 再查用户」的第二次数据库往返。
+ * 请求鉴权是每个接口的必经路径，在数据库较远时这一跳的延迟会被放大。
+ */
+export async function findSessionWithUser(
+  db: D1Database,
+  tokenHash: string,
+): Promise<{ session: { tokenHash: string; csrfToken: string; expiresAt: number }; user: SessionAuthUser } | null> {
+  const row = await db
+    .prepare(
+      `SELECT s.token_hash, s.csrf_token, s.expires_at,
+              u.id, u.username, u.role, u.status, u.must_change_password, u.display_name
+       FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = ? AND s.revoked_at IS NULL`,
+    )
+    .bind(tokenHash)
+    .first<{
+      token_hash: string;
+      csrf_token: string;
+      expires_at: number;
+      id: string;
+      username: string;
+      role: 'admin' | 'user';
+      status: 'active' | 'disabled' | 'deleted';
+      must_change_password: number;
+      display_name: string | null;
+    }>();
+  if (!row) return null;
+  return {
+    session: {
+      tokenHash: row.token_hash,
+      csrfToken: row.csrf_token,
+      expiresAt: row.expires_at,
+    },
+    user: {
+      id: row.id,
+      username: row.username,
+      role: row.role,
+      status: row.status,
+      mustChangePassword: row.must_change_password === 1,
+      displayName: row.display_name,
+    },
+  };
+}
+
 export async function revokeSession(db: D1Database, tokenHash: string, now: number): Promise<void> {
   await db.prepare('UPDATE sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL').bind(now, tokenHash).run();
 }

@@ -11,6 +11,7 @@ import {
   submitAnswer,
 } from '../services/question-service.ts';
 import { withEdgeCache } from '../utils/edge-cache.ts';
+import { createRateLimitProbe } from '../middleware/rate-limit.ts';
 import type { RequestContext } from '../types/env.ts';
 
 function requiredUser(ctx: RequestContext) {
@@ -61,12 +62,19 @@ export function registerQuestionRoutes(router: Router): void {
   router.post('/api/v1/questions/:id/answer', async (ctx) => {
     const user = requiredUser(ctx);
     const body = await readJsonBody<{ answer?: unknown; sessionId?: string; timeSpentMs?: number }>(ctx.req, 10_000);
-    const result = await submitAnswer(ctx.env.DB, user, {
-      questionId: ctx.params.id,
-      sessionId: body.sessionId ?? null,
-      answer: body.answer,
-      timeSpentMs: body.timeSpentMs,
-    });
+    // 限流语句与判分上下文的读取合并进同一个 D1 batch，少一次数据库往返
+    const rateLimit = createRateLimitProbe(ctx.env, 'answer', 120, 60, `u:${user.id}`);
+    const result = await submitAnswer(
+      ctx.env.DB,
+      user,
+      {
+        questionId: ctx.params.id,
+        sessionId: body.sessionId ?? null,
+        answer: body.answer,
+        timeSpentMs: body.timeSpentMs,
+      },
+      rateLimit,
+    );
     return jsonOk(result);
-  }, { auth: true, rateLimit: { key: 'answer', limit: 120, windowSeconds: 60 } });
+  }, { auth: true });
 }
