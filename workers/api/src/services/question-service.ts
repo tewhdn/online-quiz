@@ -13,19 +13,15 @@ import * as questions from '../repositories/question-repo.ts';
 import {
   favoriteIdsOf,
   pickFavoriteQuestionIds,
-  pickMistakeQuestionIds,
-  createPracticeSession,
+  createPracticeSessionWithFavorites,
   findPracticeSession,
   finishPracticeSession as finishSessionRecord,
-  findAnswerBySessionQuestion,
-  saveAnswerWithProgress,
-  loadAnswerContext,
-  listSessionAnswers,
+  recordAnswerAndProgress,
+  loadPracticeViewSnapshot,
 } from '../repositories/practice-repo.ts';
 import { writeAudit } from '../repositories/content-repo.ts';
 import { findSimilarStem, type DuplicateCandidate } from './dedupe.ts';
 import { logWarn } from '../utils/logger.ts';
-import type { RateLimitProbe } from '../middleware/rate-limit.ts';
 import type { AuthUser } from '../types/env.ts';
 import type { PublicQuestion, QuestionRecord, QuestionStatus, QuestionType } from '../types/models.ts';
 
@@ -105,22 +101,68 @@ export interface StartPracticeInput {
   knowledgePoint?: string;
 }
 
+export interface PracticeAnswerKey {
+  questionId: string;
+  correctAnswer: string[];
+  explanation: string;
+}
+
+export function practiceAnswerKeys(records: QuestionRecord[]): PracticeAnswerKey[] {
+  return records.map((item) => ({
+    questionId: item.id,
+    correctAnswer: item.answer,
+    explanation: item.explanation,
+  }));
+}
+
 export async function startPracticeSession(
   db: D1Database,
   user: AuthUser,
   input: StartPracticeInput,
-): Promise<{ sessionId: string; questions: PublicQuestionView[]; total: number; requested: number }> {
+): Promise<{
+  sessionId: string;
+  questions: PublicQuestionView[];
+  keys: PracticeAnswerKey[];
+  total: number;
+  requested: number;
+}> {
   if (!PRACTICE_MODES.has(input.mode)) throw ApiError.badRequest('刷题模式不合法');
   const count = Math.min(100, Math.max(1, Math.floor(input.count || 10)));
   const now = nowMs();
 
   let picked: QuestionRecord[] = [];
   const filters: Record<string, unknown> = {};
+  /** 错题模式取题时已顺带建好空会话，这里把预创建的会话 ID 传给收尾阶段。 */
+  let precreatedSessionId: string | null = null;
 
   if (input.mode === 'mistake') {
-    const ids = await pickMistakeQuestionIds(db, user.id, count);
+    // 建会话（sid 提前生成）与选取错题 ID 放进同一个 batch：一次数据库往返同时拿到两样东西。
+    const sessionId = newId('ps');
+    const [, idResult] = await db.batch([
+      db
+        .prepare(
+          `INSERT INTO practice_sessions (id, user_id, mode, filters, question_ids, total_questions, answered_count, correct_count, status, started_at)
+           VALUES (?, ?, ?, ?, '[]', 0, 0, 0, 'active', ?)`,
+        )
+        .bind(sessionId, user.id, input.mode, toJson(filters), now),
+      db
+        .prepare(
+          `SELECT w.question_id FROM wrong_questions w JOIN questions q ON q.id = w.question_id
+           WHERE w.user_id = ? AND w.mastered = 0 AND q.status = 'published' AND q.deleted_at IS NULL
+           ORDER BY w.updated_at DESC LIMIT ?`,
+        )
+        .bind(user.id, count),
+    ]);
+    const ids = ((idResult?.results ?? []) as unknown as Array<{ question_id: string }>).map((row) => row.question_id);
+    if (ids.length > 0) precreatedSessionId = sessionId;
+    // 错题模式不在这里收尾：预先建好的空会话只有拿到题目后才回填，
+    // 没有错题时把会话 ID 传空，让收尾阶段按 regular 流程抛出 409。
     picked = await questions.findQuestionsByIds(db, ids);
-  } else if (input.mode === 'favorite') {
+    if (ids.length > 0) {
+      return await finalizePracticeSession(db, user, sessionId, input, picked, count, filters, now, true);
+    }
+  }
+  if (input.mode === 'favorite') {
     const ids = await pickFavoriteQuestionIds(db, user.id, count);
     picked = await questions.findQuestionsByIds(db, ids);
   } else {
@@ -153,23 +195,21 @@ export async function startPracticeSession(
         order: input.mode === 'sequence' ? 'sequence' : 'random',
       });
     } else {
+      // 三种题型一次 batch 抽取，避免三条随机 SQL 串行等待。
       const perType: QuestionType[] = ['single', 'multiple', 'boolean'];
-      const seen = new Set<string>();
-      // 每种题型都按总数量抽取，最后打乱截断，避免某一题型题量少时导致练习题目不足。
-      // 三种题型的抽题互不依赖，并行查询，减少「开始练习」的等待。
-      const batches = await Promise.all(
-        perType.map((t) =>
-          questions.pickRandomQuestions(db, {
-            type: t,
-            subject: input.subject || undefined,
-            categoryIds: input.categoryId ? [input.categoryId] : undefined,
-            knowledgePoints: input.knowledgePoint ? [input.knowledgePoint] : undefined,
-            difficulty: input.difficulty ?? null,
-            count,
-            order: input.mode === 'sequence' ? 'sequence' : 'random',
-          }),
-        ),
+      const batches = await questions.pickQuestionsByTypes(
+        db,
+        {
+          subject: input.subject || undefined,
+          categoryIds: input.categoryId ? [input.categoryId] : undefined,
+          knowledgePoints: input.knowledgePoint ? [input.knowledgePoint] : undefined,
+          difficulty: input.difficulty ?? null,
+          count,
+          order: input.mode === 'sequence' ? 'sequence' : 'random',
+        },
+        perType,
       );
+      const seen = new Set<string>();
       for (const batch of batches) {
         for (const item of batch) {
           if (!seen.has(item.id)) {
@@ -184,6 +224,31 @@ export async function startPracticeSession(
     }
   }
 
+  const sessionId = precreatedSessionId ?? newId('ps');
+  return await finalizePracticeSession(db, user, sessionId, input, picked, count, filters, now, precreatedSessionId !== null);
+}
+
+/**
+ * 收尾：建会话并回填题目。
+ * 错题模式已在锁题的同时建好空会话（question_ids 为空），这里只更新题目与总数。
+ */
+async function finalizePracticeSession(
+  db: D1Database,
+  user: AuthUser,
+  sessionId: string,
+  input: StartPracticeInput,
+  picked: QuestionRecord[],
+  count: number,
+  filters: Record<string, unknown>,
+  now: number,
+  precreated = false,
+): Promise<{
+  sessionId: string;
+  questions: PublicQuestionView[];
+  keys: PracticeAnswerKey[];
+  total: number;
+  requested: number;
+}> {
   if (picked.length === 0) {
     throw ApiError.conflict(
       input.mode === 'mistake'
@@ -194,19 +259,21 @@ export async function startPracticeSession(
     );
   }
 
-  const sessionId = newId('ps');
-  await createPracticeSession(db, {
+  // 建会话与查收藏状态放进同一个 batch，只消耗一次数据库往返。
+  const { favorites } = await createPracticeSessionWithFavorites(db, {
     id: sessionId,
     userId: user.id,
     mode: input.mode,
     filters,
     questionIds: picked.map((item) => item.id),
     startedAt: now,
+    precreated,
   });
-  const favorites = await favoriteIdsOf(db, user.id, picked.map((item) => item.id));
   return {
     sessionId,
     questions: picked.map((item) => toPublicQuestion(item, favorites.has(item.id))),
+    // 练习模式把判分所需的答案随会话一次性下发，前端可零延迟本地判分。
+    keys: practiceAnswerKeys(picked),
     total: picked.length,
     requested: count,
   };
@@ -248,96 +315,54 @@ export async function submitAnswer(
   db: D1Database,
   user: AuthUser,
   input: { questionId: string; sessionId?: string | null; answer: unknown; timeSpentMs?: number },
-  rateLimit?: RateLimitProbe,
 ): Promise<AnswerResult> {
-  const sessionId = input.sessionId ?? null;
-
-  // 限流 + 题目 + 练习会话 + 是否已提交过合并进一次 D1 batch。
-  // D1 库是单线程顺序执行查询的，分开 await 会把每次数据库往返的等待叠加起来。
-  let loaded;
-  try {
-    loaded = await loadAnswerContext(db, { questionId: input.questionId, sessionId }, rateLimit?.statements ?? []);
-  } catch (error) {
-    if (!rateLimit) throw error;
-    // 限流表异常不应阻断答题（与 enforceRateLimit 的降级语义一致）：去掉限流语句重试读取
-    console.error('rate_limit_batch_error', String(error).slice(0, 200));
-    loaded = await loadAnswerContext(db, { questionId: input.questionId, sessionId }, []);
-    rateLimit = undefined;
-  }
-  if (rateLimit) {
-    const oldRow = (loaded.extraResults[0]?.results?.[0] ?? null) as { count: number; window_start: number } | null;
-    rateLimit.check(oldRow);
-  }
-  const { question, session, existing } = loaded.context;
+  const question = await questions.findQuestionById(db, input.questionId);
   if (!question || question.status !== 'published') throw ApiError.notFound('题目不存在或未发布');
 
+  let session = null;
   let source: 'practice' | 'mistake' | 'favorite' = 'practice';
-  if (sessionId) {
+  if (input.sessionId) {
+    session = await findPracticeSession(db, input.sessionId);
     if (!session || session.userId !== user.id) throw ApiError.notFound('练习不存在');
     if (session.status !== 'active') throw ApiError.conflict('该练习已结束，请重新开始');
     if (!session.questionIds.includes(question.id)) throw ApiError.badRequest('该题不属于当前练习');
     if (session.mode === 'mistake') source = 'mistake';
     if (session.mode === 'favorite') source = 'favorite';
-    if (existing) {
-      // 幂等：重复提交返回既有判分结果，不重复计数
-      return duplicateAnswerResult(question, existing);
-    }
   }
 
   const isCorrect = gradeAnswer(question.type, question.answer, input.answer);
   const now = nowMs();
   const timeSpentMs = Math.max(0, Math.min(Number(input.timeSpentMs) || 0, 3_600_000));
-  try {
-    await saveAnswerWithProgress(db, {
-      record: {
-        id: newId('ar'),
-        userId: user.id,
-        sessionId: session?.id ?? null,
-        questionId: question.id,
-        questionType: question.type,
-        userAnswer: Array.isArray(input.answer)
-          ? input.answer.map(String)
-          : input.answer === undefined || input.answer === null
-            ? []
-            : [String(input.answer)],
-        isCorrect,
-        timeSpentMs,
-        source,
-        createdAt: now,
-      },
-      wrongId: newId('wq'),
-    });
-  } catch (error) {
-    // 并发重复提交：batch 中插入答题记录触发唯一约束，整批回滚；返回先落库的结果
-    if (session && String(error).includes('UNIQUE')) {
-      const raced = await findAnswerBySessionQuestion(db, session.id, question.id);
-      if (raced) return duplicateAnswerResult(question, raced);
-    }
-    throw error;
-  }
+  const userAnswer = Array.isArray(input.answer)
+    ? input.answer.map(String)
+    : input.answer === undefined || input.answer === null
+      ? []
+      : [String(input.answer)];
 
-  return {
+  // 作答记录、会话计数、错题本、结果回读在一个 D1 batch 内完成。
+  // INSERT OR IGNORE + EXISTS 判断保证重复提交不重复计数，并返回首次记录。
+  const { inserted, record } = await recordAnswerAndProgress(db, {
+    answerId: newId('ar'),
+    wrongId: newId('wq'),
+    userId: user.id,
+    sessionId: session?.id ?? null,
     questionId: question.id,
-    isCorrect,
-    correctAnswer: question.answer,
-    explanation: question.explanation,
-    duplicate: false,
-    answeredAt: now,
     questionType: question.type,
-  };
-}
+    userAnswer,
+    isCorrect,
+    timeSpentMs,
+    source,
+    createdAt: now,
+  });
+  if (!record) throw ApiError.conflict('答案提交失败，请重试');
 
-function duplicateAnswerResult(
-  question: QuestionRecord,
-  existing: { isCorrect: boolean; createdAt: number },
-): AnswerResult {
   return {
     questionId: question.id,
-    isCorrect: existing.isCorrect,
+    isCorrect: record.isCorrect,
     correctAnswer: question.answer,
     explanation: question.explanation,
-    duplicate: true,
-    answeredAt: existing.createdAt,
+    duplicate: !inserted,
+    answeredAt: record.createdAt,
     questionType: question.type,
   };
 }
@@ -1029,16 +1054,15 @@ export async function getPracticeSessionView(
     finishedAt: number | null;
   };
   questions: PublicQuestionView[];
+  keys: PracticeAnswerKey[];
   answers: Array<{ questionId: string; isCorrect: boolean; userAnswer: string[]; correctAnswer: string[]; explanation: string }>;
 }> {
-  const session = await findPracticeSession(db, sessionId);
+  const snapshot = await loadPracticeViewSnapshot(db, sessionId, user.id);
+  const session = snapshot.session;
   if (!session || session.userId !== user.id) throw ApiError.notFound('练习不存在');
-  const [records, answers] = await Promise.all([
-    questions.findQuestionsByIds(db, session.questionIds),
-    listSessionAnswers(db, session.id),
-  ]);
-  const favorites = await favoriteIdsOf(db, user.id, records.map((item) => item.id));
-  const recordMap = new Map(records.map((item) => [item.id, item]));
+  const records = snapshot.questions;
+  const favorites = snapshot.favorites;
+  const answers = snapshot.answers;
   return {
     session: {
       id: session.id,
@@ -1051,8 +1075,9 @@ export async function getPracticeSessionView(
       finishedAt: session.finishedAt,
     },
     questions: records.map((item) => toPublicQuestion(item, favorites.has(item.id))),
+    keys: practiceAnswerKeys(records),
     answers: answers.map((item) => {
-      const record = recordMap.get(item.questionId);
+      const record = records.find((question) => question.id === item.questionId);
       return {
         questionId: item.questionId,
         isCorrect: item.isCorrect,

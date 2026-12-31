@@ -9,6 +9,8 @@ import { useToast } from '../../composables/useToast';
 import LoadingBlock from '../../components/LoadingBlock.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
+import RichContent from '../../components/RichContent.vue';
+import { cachePracticeSession } from '../../utils/practiceSessionCache';
 
 const router = useRouter();
 const toast = useToast();
@@ -58,6 +60,7 @@ async function startPractice(): Promise<void> {
   starting.value = true;
   try {
     const result = await practiceApi.start({ mode: 'mistake', count: 10 });
+    cachePracticeSession(result.data, 'mistake');
     await router.push(`/practice/session/${result.data.sessionId}`);
   } catch (err) {
     toast.error(err instanceof Error ? err.message : '开始错题练习失败');
@@ -121,7 +124,7 @@ onMounted(load);
             <span v-if="item.mastered" class="badge badge-success">已掌握</span>
             <span v-else class="badge badge-warning">待复习</span>
           </div>
-          <p class="question-stem" style="font-size: 1rem">{{ item.question.stem }}</p>
+          <div class="question-stem" style="font-size: 1rem"><RichContent :text="item.question.stem" /></div>
           <div class="row tiny muted" style="gap: 14px; margin-top: 10px">
             <span>答错 {{ item.wrongCount }} 次</span>
             <span>累计作答 {{ item.attemptCount }} 次</span>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { QuestionOption } from '../types';
 import { Check, X } from '@lucide/vue';
+import RichContent from './RichContent.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -60,7 +61,7 @@ const displayOptions = (): QuestionOption[] => {
       @click="toggle(option.key)"
     >
       <span class="option-key"><Check v-if="type === 'boolean' && option.key === 'true'" :size="14" /><X v-else-if="type === 'boolean'" :size="14" /><template v-else>{{ option.key }}</template></span>
-      <span class="option-text">{{ option.text }}</span>
+      <span class="option-text"><RichContent :text="option.text" :zoomable="false" /></span>
     </button>
   </div>
 </template>

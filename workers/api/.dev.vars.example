@@ -1,3 +1,10 @@
 # 本地开发变量示例：复制为 .dev.vars 后填写（.dev.vars 已被 gitignore）
 DEEPSEEK_API_KEY=
 ADMIN_SETUP_TOKEN=local-setup-token
+
+# ---- 想在没有真实 Key 的情况下体验「大肥鱼」对话 ----
+# DEEPSEEK_MOCK 只被 scripts/dev-server.mjs（Node 本地运行时）识别，
+# Worker 代码与 Cloudflare 部署完全不受影响；开启后学习助手的回复为本地模拟，
+# 不产生任何费用。AI 出题仍会走真实接口（需要真 Key）。
+# DEEPSEEK_MOCK=1
+# DEEPSEEK_API_KEY=sk-local-mock-not-a-real-key

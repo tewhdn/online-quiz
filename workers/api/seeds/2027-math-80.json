@@ -1,0 +1,1430 @@
+{
+  "version": 1,
+  "note": "2027年河北省高职单招数学（面向普通高中毕业生）训练题库；依据2027年考试说明编写，不是官方原题。",
+  "questions": [
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "集合与常用逻辑",
+      "knowledge_points": ["集合的交集"],
+      "difficulty": 1,
+      "stem": "已知集合 A={1,2,3}，B={2,3,4}，则 A∩B 等于（　）",
+      "options": [
+        { "key": "A", "text": "{1,2,3}" },
+        { "key": "B", "text": "{1,2,3,4}" },
+        { "key": "C", "text": "{2,3}" },
+        { "key": "D", "text": "{1,4}" }
+      ],
+      "answer": ["C"],
+      "explanation": "交集由同时属于 A 和 B 的元素组成。2 和 3 同时属于两个集合，所以 A∩B={2,3}。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·预备知识/集合",
+      "tags": ["2027河北单招", "数学", "集合与常用逻辑", "集合的交集"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "集合与常用逻辑",
+      "knowledge_points": ["集合的补集"],
+      "difficulty": 1,
+      "stem": "设全集 U={1,2,3,4,5,6}，集合 A={1,3,5}，则 U 中不属于 A 的元素组成的集合是（　）",
+      "options": [
+        { "key": "A", "text": "{1,3,5}" },
+        { "key": "B", "text": "{2,4,6}" },
+        { "key": "C", "text": "{1,2,3,4,5,6}" },
+        { "key": "D", "text": "∅" }
+      ],
+      "answer": ["B"],
+      "explanation": "补集由全集 U 中不属于 A 的元素组成。U 中去掉 1、3、5，剩下 2、4、6，所以该集合为 {2,4,6}。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·预备知识/集合",
+      "tags": ["2027河北单招", "数学", "集合与常用逻辑", "集合的补集"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "集合与常用逻辑",
+      "knowledge_points": ["充分条件与必要条件"],
+      "difficulty": 2,
+      "stem": "设 x∈R，则“x>2”是“x>1”的（　）",
+      "options": [
+        { "key": "A", "text": "充分不必要条件" },
+        { "key": "B", "text": "必要不充分条件" },
+        { "key": "C", "text": "充要条件" },
+        { "key": "D", "text": "既不充分也不必要条件" }
+      ],
+      "answer": ["A"],
+      "explanation": "x>2 时一定有 x>1，所以“x>2”是“x>1”的充分条件；但 x>1 时不一定有 x>2，例如 x=1.5，所以不是必要条件。因此是充分不必要条件。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·预备知识/常用逻辑用语",
+      "tags": ["2027河北单招", "数学", "集合与常用逻辑", "充分条件与必要条件"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "集合与常用逻辑",
+      "knowledge_points": ["全称量词命题的否定"],
+      "difficulty": 2,
+      "stem": "命题“∀x∈R，x²+1>0”的否定是“∃x∈R，x²+1≤0”。",
+      "answer": true,
+      "explanation": "全称量词命题的否定把全称量词“∀”改为存在量词“∃”，并否定结论。结论“x²+1>0”的否定是“x²+1≤0”，所以该命题的否定是“∃x∈R，x²+1≤0”，说法正确。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·预备知识/常用逻辑用语",
+      "tags": ["2027河北单招", "数学", "集合与常用逻辑", "全称量词命题的否定"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "不等式与一元二次",
+      "knowledge_points": ["一元二次不等式"],
+      "difficulty": 2,
+      "stem": "不等式 x²-3x+2>0 的解集是（　）",
+      "options": [
+        { "key": "A", "text": "{x|1<x<2}" },
+        { "key": "B", "text": "{x|x<1}" },
+        { "key": "C", "text": "{x|x>2}" },
+        { "key": "D", "text": "{x|x<1 或 x>2}" }
+      ],
+      "answer": ["D"],
+      "explanation": "x²-3x+2=(x-1)(x-2)。对应方程的两根为 1 和 2，二次项系数为正，不等式大于 0 的解在两根之外，即 x<1 或 x>2。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·预备知识/一元二次不等式",
+      "tags": ["2027河北单招", "数学", "不等式与一元二次", "一元二次不等式"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "不等式与一元二次",
+      "knowledge_points": ["不等式的性质"],
+      "difficulty": 2,
+      "stem": "已知 a>b>0，则下列不等式一定成立的是（　）",
+      "options": [
+        { "key": "A", "text": "a²<b²" },
+        { "key": "B", "text": "1/a>1/b" },
+        { "key": "C", "text": "a-c>b-c" },
+        { "key": "D", "text": "ac<bc" }
+      ],
+      "answer": ["C"],
+      "explanation": "不等式两边同时减去同一个实数，不等号方向不变，所以 a>b 可推出 a-c>b-c，C 一定成立。由 a>b>0 得 a²>b²，A 错误；得 1/a<1/b，B 错误；D 中 c 的符号不确定，不恒成立。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·预备知识/相等关系与不等关系",
+      "tags": ["2027河北单招", "数学", "不等式与一元二次", "不等式的性质"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "不等式与一元二次",
+      "knowledge_points": ["基本不等式"],
+      "difficulty": 2,
+      "stem": "已知 x>0，则 x+4/x 的最小值是（　）",
+      "options": [
+        { "key": "A", "text": "4" },
+        { "key": "B", "text": "2" },
+        { "key": "C", "text": "6" },
+        { "key": "D", "text": "8" }
+      ],
+      "answer": ["A"],
+      "explanation": "因为 x>0，4/x>0，由基本不等式得 x+4/x≥2√(x·4/x)=2×2=4。当且仅当 x=4/x，即 x=2 时取等号，所以最小值是 4。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·预备知识/相等关系与不等关系",
+      "tags": ["2027河北单招", "数学", "不等式与一元二次", "基本不等式"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "不等式与一元二次",
+      "knowledge_points": ["一元二次方程根的判别式"],
+      "difficulty": 2,
+      "stem": "一元二次方程 x²-2x+3=0 没有实数根。",
+      "answer": true,
+      "explanation": "判别式 Δ=(-2)²-4×1×3=4-12=-8<0，所以该方程没有实数根，说法正确。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·预备知识/一元二次方程",
+      "tags": ["2027河北单招", "数学", "不等式与一元二次", "一元二次方程根的判别式"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["函数的定义域"],
+      "difficulty": 1,
+      "stem": "函数 f(x)=√(x-2) 的定义域是（　）",
+      "options": [
+        { "key": "A", "text": "(-∞,2]" },
+        { "key": "B", "text": "[2,+∞)" },
+        { "key": "C", "text": "(2,+∞)" },
+        { "key": "D", "text": "R" }
+      ],
+      "answer": ["B"],
+      "explanation": "偶次根式的被开方数必须非负，所以 x-2≥0，解得 x≥2，定义域为 [2,+∞)。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数概念与性质",
+      "tags": ["2027河北单招", "数学", "函数", "函数的定义域"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["函数值"],
+      "difficulty": 1,
+      "stem": "已知函数 f(x)=x²+1，则 f(2) 等于（　）",
+      "options": [
+        { "key": "A", "text": "3" },
+        { "key": "B", "text": "4" },
+        { "key": "C", "text": "5" },
+        { "key": "D", "text": "6" }
+      ],
+      "answer": ["C"],
+      "explanation": "把 x=2 代入解析式，得 f(2)=2²+1=4+1=5。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数概念与性质",
+      "tags": ["2027河北单招", "数学", "函数", "函数值"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["分段函数"],
+      "difficulty": 2,
+      "stem": "已知函数 f(x) 满足：当 x≤1 时，f(x)=2x；当 x>1 时，f(x)=x+3。则 f(2) 等于（　）",
+      "options": [
+        { "key": "A", "text": "3" },
+        { "key": "B", "text": "4" },
+        { "key": "C", "text": "6" },
+        { "key": "D", "text": "5" }
+      ],
+      "answer": ["D"],
+      "explanation": "x=2 满足 x>1，应代入第二段解析式：f(2)=2+3=5。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数概念与性质",
+      "tags": ["2027河北单招", "数学", "函数", "分段函数"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["函数的奇偶性"],
+      "difficulty": 2,
+      "stem": "下列函数中是奇函数的是（　）",
+      "options": [
+        { "key": "A", "text": "y=x²" },
+        { "key": "B", "text": "y=x³" },
+        { "key": "C", "text": "y=|x|" },
+        { "key": "D", "text": "y=2^x" }
+      ],
+      "answer": ["B"],
+      "explanation": "y=x³ 的定义域为 R，且 (-x)³=-x³，即 f(-x)=-f(x)，是奇函数。y=x² 与 y=|x| 都是偶函数；y=2^x 既不是奇函数也不是偶函数。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数概念与性质",
+      "tags": ["2027河北单招", "数学", "函数", "函数的奇偶性"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["函数的单调性"],
+      "difficulty": 2,
+      "stem": "下列函数中，在区间 (0,+∞) 上单调递增的是（　）",
+      "options": [
+        { "key": "A", "text": "y=-x" },
+        { "key": "B", "text": "y=1/x" },
+        { "key": "C", "text": "y=2^x" },
+        { "key": "D", "text": "y=(1/2)^x" }
+      ],
+      "answer": ["C"],
+      "explanation": "y=2^x 的底数 2>1，在 R 上单调递增，因此在 (0,+∞) 上也递增。y=-x 单调递减；y=1/x 在 (0,+∞) 上单调递减；y=(1/2)^x 的底数在 (0,1) 内，在 R 上单调递减。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/幂函数、指数函数与对数函数",
+      "tags": ["2027河北单招", "数学", "函数", "函数的单调性"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["分数指数幂"],
+      "difficulty": 2,
+      "stem": "计算 8^(2/3) 的结果是（　）",
+      "options": [
+        { "key": "A", "text": "4" },
+        { "key": "B", "text": "2" },
+        { "key": "C", "text": "8" },
+        { "key": "D", "text": "16" }
+      ],
+      "answer": ["A"],
+      "explanation": "8=2³，所以 8^(2/3)=(2³)^(2/3)=2^(3×2/3)=2²=4。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/指数函数",
+      "tags": ["2027河北单招", "数学", "函数", "分数指数幂"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["对数的运算"],
+      "difficulty": 2,
+      "stem": "计算 log₂8+log₂(1/2) 的结果是（　）",
+      "options": [
+        { "key": "A", "text": "4" },
+        { "key": "B", "text": "3" },
+        { "key": "C", "text": "1" },
+        { "key": "D", "text": "2" }
+      ],
+      "answer": ["D"],
+      "explanation": "log₂8=3，log₂(1/2)=log₂(2^(-1))=-1，所以原式=3+(-1)=2。也可用 log₂(8×1/2)=log₂4=2。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/对数函数",
+      "tags": ["2027河北单招", "数学", "函数", "对数的运算"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["对数的运算"],
+      "difficulty": 1,
+      "stem": "计算 lg 2+lg 5 的值是（　）",
+      "options": [
+        { "key": "A", "text": "0" },
+        { "key": "B", "text": "1" },
+        { "key": "C", "text": "2" },
+        { "key": "D", "text": "10" }
+      ],
+      "answer": ["B"],
+      "explanation": "由同底对数的加法法则，lg 2+lg 5=lg(2×5)=lg 10=1。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/对数函数",
+      "tags": ["2027河北单招", "数学", "函数", "对数的运算"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["换底公式"],
+      "difficulty": 2,
+      "stem": "计算 log₄8 的结果是（　）",
+      "options": [
+        { "key": "A", "text": "2" },
+        { "key": "B", "text": "3" },
+        { "key": "C", "text": "3/2" },
+        { "key": "D", "text": "4/3" }
+      ],
+      "answer": ["C"],
+      "explanation": "由换底公式，log₄8=(log₂8)/(log₂4)=3/2。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/对数函数",
+      "tags": ["2027河北单招", "数学", "函数", "换底公式"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["指数函数与对数函数值比较"],
+      "difficulty": 3,
+      "stem": "设 a=0.3²，b=2^0.3，c=log₂0.3，则 a，b，c 的大小关系是（　）",
+      "options": [
+        { "key": "A", "text": "a>b>c" },
+        { "key": "B", "text": "b>a>c" },
+        { "key": "C", "text": "c>b>a" },
+        { "key": "D", "text": "b>c>a" }
+      ],
+      "answer": ["B"],
+      "explanation": "a=0.09，满足 0<a<1；b=2^0.3>2⁰=1；c=log₂0.3<log₂1=0。因此 b>a>c。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/幂函数、指数函数与对数函数",
+      "tags": ["2027河北单招", "数学", "函数", "指数函数与对数函数值比较"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["函数的零点"],
+      "difficulty": 2,
+      "stem": "函数 f(x)=2^x-8 的零点是（　）",
+      "options": [
+        { "key": "A", "text": "x=3" },
+        { "key": "B", "text": "x=-3" },
+        { "key": "C", "text": "x=8" },
+        { "key": "D", "text": "x=2" }
+      ],
+      "answer": ["A"],
+      "explanation": "令 2^x-8=0，得 2^x=2³，所以 x=3，即函数的零点为 x=3。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数的零点",
+      "tags": ["2027河北单招", "数学", "函数", "函数的零点"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["待定系数法"],
+      "difficulty": 2,
+      "stem": "已知一次函数 f(x)=kx+2，且 f(1)=5，则 k 的值是（　）",
+      "options": [
+        { "key": "A", "text": "2" },
+        { "key": "B", "text": "4" },
+        { "key": "C", "text": "3" },
+        { "key": "D", "text": "5" }
+      ],
+      "answer": ["C"],
+      "explanation": "由 f(1)=5 得 k×1+2=5，解得 k=3。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数概念与性质",
+      "tags": ["2027河北单招", "数学", "函数", "待定系数法"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["函数的奇偶性"],
+      "difficulty": 2,
+      "stem": "已知 f(x) 是定义在 R 上的奇函数，且 f(1)=2，则 f(-1) 等于（　）",
+      "options": [
+        { "key": "A", "text": "2" },
+        { "key": "B", "text": "0" },
+        { "key": "C", "text": "1" },
+        { "key": "D", "text": "-2" }
+      ],
+      "answer": ["D"],
+      "explanation": "奇函数满足 f(-x)=-f(x)，所以 f(-1)=-f(1)=-2。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数概念与性质",
+      "tags": ["2027河北单招", "数学", "函数", "函数的奇偶性"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["对数函数的定义域"],
+      "difficulty": 2,
+      "stem": "函数 f(x)=log₂(x-1) 的定义域是（　）",
+      "options": [
+        { "key": "A", "text": "(1,+∞)" },
+        { "key": "B", "text": "[1,+∞)" },
+        { "key": "C", "text": "(0,+∞)" },
+        { "key": "D", "text": "R" }
+      ],
+      "answer": ["A"],
+      "explanation": "对数的真数必须大于 0，所以 x-1>0，解得 x>1，定义域为 (1,+∞)。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/对数函数",
+      "tags": ["2027河北单招", "数学", "函数", "对数函数的定义域"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["指数不等式"],
+      "difficulty": 2,
+      "stem": "不等式 2^x>4 的解集是（　）",
+      "options": [
+        { "key": "A", "text": "{x|x>1}" },
+        { "key": "B", "text": "{x|x<2}" },
+        { "key": "C", "text": "{x|x>2}" },
+        { "key": "D", "text": "{x|x>4}" }
+      ],
+      "answer": ["C"],
+      "explanation": "4=2²，原不等式即 2^x>2²。因为底数 2>1，函数 y=2^x 单调递增，所以 x>2，解集为 {x|x>2}。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/指数函数",
+      "tags": ["2027河北单招", "数学", "函数", "指数不等式"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["函数零点存在定理"],
+      "difficulty": 2,
+      "stem": "已知函数 f(x)=x³-2，则方程 x³-2=0 的实数根所在的区间是（　）",
+      "options": [
+        { "key": "A", "text": "(0,1)" },
+        { "key": "B", "text": "(1,2)" },
+        { "key": "C", "text": "(2,3)" },
+        { "key": "D", "text": "(3,4)" }
+      ],
+      "answer": ["B"],
+      "explanation": "f(x)=x³-2 在 R 上连续且单调递增。f(1)=-1<0，f(2)=6>0，由函数零点存在定理，方程在区间 (1,2) 内有实数根，且由于单调递增，实根只有一个。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数应用",
+      "tags": ["2027河北单招", "数学", "函数", "函数零点存在定理"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["函数的定义域"],
+      "difficulty": 2,
+      "stem": "函数 f(x)=√x+log₂x 的定义域是（　）",
+      "options": [
+        { "key": "A", "text": "[0,+∞)" },
+        { "key": "B", "text": "[1,+∞)" },
+        { "key": "C", "text": "R" },
+        { "key": "D", "text": "(0,+∞)" }
+      ],
+      "answer": ["D"],
+      "explanation": "√x 要求 x≥0，log₂x 要求 x>0。两个条件同时满足时 x>0，所以定义域为 (0,+∞)。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数概念与性质",
+      "tags": ["2027河北单招", "数学", "函数", "函数的定义域"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["二次函数的最值"],
+      "difficulty": 2,
+      "stem": "函数 f(x)=x²-4x+3 的最小值是（　）",
+      "options": [
+        { "key": "A", "text": "-1" },
+        { "key": "B", "text": "0" },
+        { "key": "C", "text": "3" },
+        { "key": "D", "text": "-3" }
+      ],
+      "answer": ["A"],
+      "explanation": "配方得 f(x)=(x-2)²-1。因为 (x-2)²≥0，当 x=2 时取等号，所以 f(x) 的最小值为 -1。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数概念与性质",
+      "tags": ["2027河北单招", "数学", "函数", "二次函数的最值"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["函数的单调性"],
+      "difficulty": 1,
+      "stem": "函数 f(x)=x² 在区间 (-∞,0) 上单调递减。",
+      "answer": true,
+      "explanation": "二次函数 f(x)=x² 的图象开口向上，对称轴为 x=0，在对称轴左侧即 (-∞,0) 上单调递减，说法正确。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数概念与性质",
+      "tags": ["2027河北单招", "数学", "函数", "函数的单调性"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["函数的奇偶性"],
+      "difficulty": 2,
+      "stem": "若函数 f(x) 满足 f(2)=f(3)，则 f(x) 一定是偶函数。",
+      "answer": false,
+      "explanation": "偶函数要求定义域关于原点对称，且对任意 x 都有 f(-x)=f(x)。仅由 f(2)=f(3) 无法推出这一性质，所以 f(x) 不一定是偶函数，说法错误。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数概念与性质",
+      "tags": ["2027河北单招", "数学", "函数", "函数的奇偶性"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["函数的奇偶性"],
+      "difficulty": 1,
+      "stem": "函数 f(x)=1/x 是奇函数。",
+      "answer": true,
+      "explanation": "f(x)=1/x 的定义域为 {x|x≠0}，关于原点对称，且 f(-x)=-1/x=-f(x)，所以它是奇函数，说法正确。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/函数概念与性质",
+      "tags": ["2027河北单招", "数学", "函数", "函数的奇偶性"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "函数",
+      "knowledge_points": ["指数函数的单调性"],
+      "difficulty": 1,
+      "stem": "指数函数 y=(1/2)^x 在 R 上单调递增。",
+      "answer": false,
+      "explanation": "指数函数 y=a^x 当 0<a<1 时在 R 上单调递减。这里 a=1/2，所以 y=(1/2)^x 在 R 上单调递减，说法错误。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/指数函数",
+      "tags": ["2027河北单招", "数学", "函数", "指数函数的单调性"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "三角",
+      "knowledge_points": ["角度与弧度的互化"],
+      "difficulty": 1,
+      "stem": "150° 化为弧度是（　）",
+      "options": [
+        { "key": "A", "text": "π/6" },
+        { "key": "B", "text": "5π/6" },
+        { "key": "C", "text": "7π/6" },
+        { "key": "D", "text": "5π/3" }
+      ],
+      "answer": ["B"],
+      "explanation": "由 180°=π 弧度，得 150°=150×π/180=5π/6 弧度。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/三角函数",
+      "tags": ["2027河北单招", "数学", "三角", "角度与弧度的互化"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "三角",
+      "knowledge_points": ["特殊角的三角函数值"],
+      "difficulty": 1,
+      "stem": "sin(π/6)+cos(π/3) 的值是（　）",
+      "options": [
+        { "key": "A", "text": "1/2" },
+        { "key": "B", "text": "√3/2" },
+        { "key": "C", "text": "1" },
+        { "key": "D", "text": "√3" }
+      ],
+      "answer": ["C"],
+      "explanation": "sin(π/6)=sin30°=1/2，cos(π/3)=cos60°=1/2，所以原式=1/2+1/2=1。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/三角函数",
+      "tags": ["2027河北单招", "数学", "三角", "特殊角的三角函数值"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "三角",
+      "knowledge_points": ["同角三角函数的基本关系"],
+      "difficulty": 2,
+      "stem": "已知 sin α=3/5，且 α 是第二象限角，则 cos α 的值是（　）",
+      "options": [
+        { "key": "A", "text": "4/5" },
+        { "key": "B", "text": "-4/5" },
+        { "key": "C", "text": "3/4" },
+        { "key": "D", "text": "-3/4" }
+      ],
+      "answer": ["B"],
+      "explanation": "由 sin²α+cos²α=1，得 cos²α=1-(3/5)²=16/25。因为 α 是第二象限角，cos α<0，所以 cos α=-4/5。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/三角函数",
+      "tags": ["2027河北单招", "数学", "三角", "同角三角函数的基本关系"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "三角",
+      "knowledge_points": ["诱导公式"],
+      "difficulty": 2,
+      "stem": "sin 210° 的值是（　）",
+      "options": [
+        { "key": "A", "text": "1/2" },
+        { "key": "B", "text": "√3/2" },
+        { "key": "C", "text": "-√3/2" },
+        { "key": "D", "text": "-1/2" }
+      ],
+      "answer": ["D"],
+      "explanation": "210°=180°+30°，由诱导公式 sin(180°+α)=-sin α，得 sin210°=-sin30°=-1/2。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/三角函数",
+      "tags": ["2027河北单招", "数学", "三角", "诱导公式"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "三角",
+      "knowledge_points": ["二倍角公式"],
+      "difficulty": 2,
+      "stem": "sin 15°cos 15° 的值是（　）",
+      "options": [
+        { "key": "A", "text": "1/4" },
+        { "key": "B", "text": "1/2" },
+        { "key": "C", "text": "√2/4" },
+        { "key": "D", "text": "√3/4" }
+      ],
+      "answer": ["A"],
+      "explanation": "由二倍角公式 sin 2α=2sin αcos α，得 sin15°cos15°=(1/2)sin30°=(1/2)×(1/2)=1/4。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/三角函数",
+      "tags": ["2027河北单招", "数学", "三角", "二倍角公式"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "三角",
+      "knowledge_points": ["二倍角公式"],
+      "difficulty": 2,
+      "stem": "已知 sin α=1/3，则 cos 2α 的值是（　）",
+      "options": [
+        { "key": "A", "text": "2/3" },
+        { "key": "B", "text": "1/9" },
+        { "key": "C", "text": "-7/9" },
+        { "key": "D", "text": "7/9" }
+      ],
+      "answer": ["D"],
+      "explanation": "由 cos 2α=1-2sin²α，得 cos 2α=1-2×(1/3)²=1-2/9=7/9。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/三角函数",
+      "tags": ["2027河北单招", "数学", "三角", "二倍角公式"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "三角",
+      "knowledge_points": ["三角函数的周期"],
+      "difficulty": 2,
+      "stem": "函数 f(x)=sin(2x+π/3) 的最小正周期是（　）",
+      "options": [
+        { "key": "A", "text": "π/2" },
+        { "key": "B", "text": "π" },
+        { "key": "C", "text": "2π" },
+        { "key": "D", "text": "4π" }
+      ],
+      "answer": ["B"],
+      "explanation": "形如 y=Asin(ωx+φ) 的函数的最小正周期 T=2π/|ω|。这里 ω=2，所以 T=2π/2=π。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/三角函数",
+      "tags": ["2027河北单招", "数学", "三角", "三角函数的周期"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "三角",
+      "knowledge_points": ["正弦函数的单调性"],
+      "difficulty": 1,
+      "stem": "函数 y=sin x 在区间 [-π/2,π/2] 上单调递增。",
+      "answer": true,
+      "explanation": "正弦函数 y=sin x 在区间 [-π/2+2kπ, π/2+2kπ]（k 为整数）上单调递增。取 k=0，即得在 [-π/2,π/2] 上单调递增，说法正确。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/三角函数",
+      "tags": ["2027河北单招", "数学", "三角", "正弦函数的单调性"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "三角",
+      "knowledge_points": ["三角函数图象的平移"],
+      "difficulty": 2,
+      "stem": "将函数 y=sin x 的图象向右平移 π/3 个单位长度，所得图象对应的函数是 y=sin(x-π/3)。",
+      "answer": true,
+      "explanation": "函数图象左右平移遵循“左加右减”，向右平移 π/3 个单位，把 x 换成 x-π/3，所得函数为 y=sin(x-π/3)，说法正确。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/三角函数",
+      "tags": ["2027河北单招", "数学", "三角", "三角函数图象的平移"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "三角",
+      "knowledge_points": ["三角函数的周期"],
+      "difficulty": 1,
+      "stem": "函数 y=sin 2x 的最小正周期是 2π。",
+      "answer": false,
+      "explanation": "y=sin 2x 的最小正周期 T=2π/2=π，不是 2π，说法错误。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·函数/三角函数",
+      "tags": ["2027河北单招", "数学", "三角", "三角函数的周期"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["平面向量的数量积"],
+      "difficulty": 1,
+      "stem": "已知向量 a=(1,2)，b=(3,-1)，则 a·b 等于（　）",
+      "options": [
+        { "key": "A", "text": "1" },
+        { "key": "B", "text": "5" },
+        { "key": "C", "text": "-1" },
+        { "key": "D", "text": "7" }
+      ],
+      "answer": ["A"],
+      "explanation": "由坐标表示的数量积公式，a·b=1×3+2×(-1)=3-2=1。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/平面向量",
+      "tags": ["2027河北单招", "数学", "几何与代数", "平面向量的数量积"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["平面向量共线的坐标表示"],
+      "difficulty": 2,
+      "stem": "已知向量 a=(1,2)，b=(2,x)，且 a∥b，则 x 的值是（　）",
+      "options": [
+        { "key": "A", "text": "1" },
+        { "key": "B", "text": "2" },
+        { "key": "C", "text": "4" },
+        { "key": "D", "text": "-4" }
+      ],
+      "answer": ["C"],
+      "explanation": "a=(x₁,y₁) 与 b=(x₂,y₂) 共线的坐标条件是 x₁y₂-x₂y₁=0。这里 1×x-2×2=0，解得 x=4。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/平面向量",
+      "tags": ["2027河北单招", "数学", "几何与代数", "平面向量共线的坐标表示"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["平面向量垂直的坐标表示"],
+      "difficulty": 2,
+      "stem": "已知向量 a=(1,2)，b=(x,1)，且 a⊥b，则 x 的值是（　）",
+      "options": [
+        { "key": "A", "text": "2" },
+        { "key": "B", "text": "-2" },
+        { "key": "C", "text": "1/2" },
+        { "key": "D", "text": "-1/2" }
+      ],
+      "answer": ["B"],
+      "explanation": "a⊥b 等价于 a·b=0，即 1×x+2×1=0，解得 x=-2。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/平面向量",
+      "tags": ["2027河北单招", "数学", "几何与代数", "平面向量垂直的坐标表示"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["平面向量的数量积"],
+      "difficulty": 2,
+      "stem": "已知|a|=2，|b|=3，且 a 与 b 的夹角为 60°，则 a·b 等于（　）",
+      "options": [
+        { "key": "A", "text": "6" },
+        { "key": "B", "text": "3√3" },
+        { "key": "C", "text": "6√3" },
+        { "key": "D", "text": "3" }
+      ],
+      "answer": ["D"],
+      "explanation": "由数量积的定义 a·b=|a||b|cos θ=2×3×cos60°=2×3×1/2=3。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/平面向量",
+      "tags": ["2027河北单招", "数学", "几何与代数", "平面向量的数量积"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["平面向量的模"],
+      "difficulty": 1,
+      "stem": "已知向量 a=(3,4)，则|a|等于（　）",
+      "options": [
+        { "key": "A", "text": "5" },
+        { "key": "B", "text": "7" },
+        { "key": "C", "text": "12" },
+        { "key": "D", "text": "25" }
+      ],
+      "answer": ["A"],
+      "explanation": "由向量模的坐标公式，|a|=√(3²+4²)=√(9+16)=√25=5。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/平面向量",
+      "tags": ["2027河北单招", "数学", "几何与代数", "平面向量的模"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["平面向量的线性运算"],
+      "difficulty": 2,
+      "stem": "在△ABC 中，D 是边 BC 的中点，若用向量 AB、AC 表示向量 AD，则 AD 等于（　）",
+      "options": [
+        { "key": "A", "text": "AB+AC" },
+        { "key": "B", "text": "1/2(AB+AC)" },
+        { "key": "C", "text": "1/2(AB-AC)" },
+        { "key": "D", "text": "AB-AC" }
+      ],
+      "answer": ["B"],
+      "explanation": "因为 D 是 BC 的中点，所以向量 AD=1/2(AB+AC)。可由 AD=AB+BD=AB+1/2BC=AB+1/2(AC-AB)=1/2(AB+AC) 推出。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/平面向量",
+      "tags": ["2027河北单招", "数学", "几何与代数", "平面向量的线性运算"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["平面向量的数量积"],
+      "difficulty": 2,
+      "stem": "若 a·b=0，则向量 a 与 b 中至少有一个是零向量。",
+      "answer": false,
+      "explanation": "当 a 与 b 都是非零向量且互相垂直时，也有 a·b=0，例如 a=(1,0)，b=(0,1)。所以 a·b=0 不一定含有零向量，说法错误。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/平面向量",
+      "tags": ["2027河北单招", "数学", "几何与代数", "平面向量的数量积"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["平面向量的模"],
+      "difficulty": 1,
+      "stem": "若向量 a、b 满足|a|=|b|，则 a=b 或 a=-b。",
+      "answer": false,
+      "explanation": "|a|=|b| 只说明两个向量的长度相等，方向可以不同。例如 a=(1,0)，b=(0,1) 的模都为 1，但 a 既不等于 b，也不等于 -b。说法错误。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/平面向量",
+      "tags": ["2027河北单招", "数学", "几何与代数", "平面向量的模"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["复数的乘法"],
+      "difficulty": 2,
+      "stem": "复数 (1+2i)(3-i) 等于（　）",
+      "options": [
+        { "key": "A", "text": "5+5i" },
+        { "key": "B", "text": "5-5i" },
+        { "key": "C", "text": "1+5i" },
+        { "key": "D", "text": "3+5i" }
+      ],
+      "answer": ["A"],
+      "explanation": "(1+2i)(3-i)=3-i+6i-2i²=3+5i-2×(-1)=5+5i。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/复数",
+      "tags": ["2027河北单招", "数学", "几何与代数", "复数的乘法"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["复数的除法"],
+      "difficulty": 2,
+      "stem": "复数 (1+i)/(1-i) 等于（　）",
+      "options": [
+        { "key": "A", "text": "1" },
+        { "key": "B", "text": "-1" },
+        { "key": "C", "text": "i" },
+        { "key": "D", "text": "-i" }
+      ],
+      "answer": ["C"],
+      "explanation": "分子分母同乘分母的共轭复数 1+i，得 (1+i)²/[(1-i)(1+i)]=(1+2i+i²)/2=(2i)/2=i。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/复数",
+      "tags": ["2027河北单招", "数学", "几何与代数", "复数的除法"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["复数的模"],
+      "difficulty": 1,
+      "stem": "复数 z=3+4i 的模|z|等于（　）",
+      "options": [
+        { "key": "A", "text": "3" },
+        { "key": "B", "text": "4" },
+        { "key": "C", "text": "7" },
+        { "key": "D", "text": "5" }
+      ],
+      "answer": ["D"],
+      "explanation": "复数 z=a+bi 的模|z|=√(a²+b²)，所以|z|=√(3²+4²)=√25=5。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/复数",
+      "tags": ["2027河北单招", "数学", "几何与代数", "复数的模"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["复数的几何意义"],
+      "difficulty": 2,
+      "stem": "复数 z=2-i 在复平面内对应的点位于（　）",
+      "options": [
+        { "key": "A", "text": "第一象限" },
+        { "key": "B", "text": "第二象限" },
+        { "key": "C", "text": "第三象限" },
+        { "key": "D", "text": "第四象限" }
+      ],
+      "answer": ["D"],
+      "explanation": "复数 z=2-i 的实部为 2，虚部为 -1，对应复平面内的点 (2,-1)。该点横坐标为正、纵坐标为负，位于第四象限。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/复数",
+      "tags": ["2027河北单招", "数学", "几何与代数", "复数的几何意义"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["复数的运算"],
+      "difficulty": 3,
+      "stem": "若复数 z 满足 z² 是实数，则 z 一定是实数。",
+      "answer": false,
+      "explanation": "取 z=i，则 z²=i²=-1 是实数，但 z=i 不是实数，所以说法错误。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/复数",
+      "tags": ["2027河北单招", "数学", "几何与代数", "复数的运算"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["圆柱的体积"],
+      "difficulty": 1,
+      "stem": "已知圆柱的底面半径为 2，高为 3，则该圆柱的体积为（　）",
+      "options": [
+        { "key": "A", "text": "6π" },
+        { "key": "B", "text": "12π" },
+        { "key": "C", "text": "18π" },
+        { "key": "D", "text": "36π" }
+      ],
+      "answer": ["B"],
+      "explanation": "圆柱体积 V=πr²h=π×2²×3=12π。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/立体几何初步",
+      "tags": ["2027河北单招", "数学", "几何与代数", "圆柱的体积"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["圆锥的体积"],
+      "difficulty": 2,
+      "stem": "已知圆锥的底面半径为 2，高为 6，则该圆锥的体积为（　）",
+      "options": [
+        { "key": "A", "text": "8π" },
+        { "key": "B", "text": "12π" },
+        { "key": "C", "text": "24π" },
+        { "key": "D", "text": "72π" }
+      ],
+      "answer": ["A"],
+      "explanation": "圆锥体积 V=(1/3)πr²h=(1/3)×π×2²×6=8π。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/立体几何初步",
+      "tags": ["2027河北单招", "数学", "几何与代数", "圆锥的体积"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["球的表面积"],
+      "difficulty": 1,
+      "stem": "已知球的半径为 2，则该球的表面积为（　）",
+      "options": [
+        { "key": "A", "text": "4π" },
+        { "key": "B", "text": "8π" },
+        { "key": "C", "text": "16π" },
+        { "key": "D", "text": "32π/3" }
+      ],
+      "answer": ["C"],
+      "explanation": "球的表面积 S=4πR²=4π×2²=16π。选项 D 是球的体积，不是表面积。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/立体几何初步",
+      "tags": ["2027河北单招", "数学", "几何与代数", "球的表面积"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["正方体的外接球"],
+      "difficulty": 3,
+      "stem": "已知正方体的棱长为 2，则该正方体外接球的半径为（　）",
+      "options": [
+        { "key": "A", "text": "1" },
+        { "key": "B", "text": "√2" },
+        { "key": "C", "text": "√3" },
+        { "key": "D", "text": "2√3" }
+      ],
+      "answer": ["C"],
+      "explanation": "正方体外接球的直径等于正方体的体对角线长。体对角线长为 √(2²+2²+2²)=√12=2√3，所以外接球半径为 2√3÷2=√3。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/立体几何初步",
+      "tags": ["2027河北单招", "数学", "几何与代数", "正方体的外接球"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["正方体的表面积"],
+      "difficulty": 1,
+      "stem": "已知正方体的棱长为 3，则该正方体的表面积为（　）",
+      "options": [
+        { "key": "A", "text": "9" },
+        { "key": "B", "text": "27" },
+        { "key": "C", "text": "36" },
+        { "key": "D", "text": "54" }
+      ],
+      "answer": ["D"],
+      "explanation": "正方体有 6 个全等的正方形面，表面积 S=6a²=6×3²=6×9=54。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/立体几何初步",
+      "tags": ["2027河北单招", "数学", "几何与代数", "正方体的表面积"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["棱锥的体积"],
+      "difficulty": 2,
+      "stem": "已知一个棱锥的底面积为 12，高为 5，则该棱锥的体积为（　）",
+      "options": [
+        { "key": "A", "text": "20" },
+        { "key": "B", "text": "30" },
+        { "key": "C", "text": "60" },
+        { "key": "D", "text": "180" }
+      ],
+      "answer": ["A"],
+      "explanation": "棱锥体积 V=(1/3)Sh=(1/3)×12×5=20。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/立体几何初步",
+      "tags": ["2027河北单招", "数学", "几何与代数", "棱锥的体积"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["直线与平面的位置关系"],
+      "difficulty": 2,
+      "stem": "若直线 a∥平面 α，直线 b 在平面 α 内，则直线 a 与 b 的位置关系是（　）",
+      "options": [
+        { "key": "A", "text": "一定平行" },
+        { "key": "B", "text": "一定异面" },
+        { "key": "C", "text": "平行或异面" },
+        { "key": "D", "text": "一定相交" }
+      ],
+      "answer": ["C"],
+      "explanation": "a∥α 说明直线 a 与平面 α 没有公共点，而 b 在 α 内，所以 a 与 b 没有公共点，不可能相交。a 与 b 可能平行，也可能异面，因此选“平行或异面”。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/立体几何初步",
+      "tags": ["2027河北单招", "数学", "几何与代数", "直线与平面的位置关系"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["异面直线"],
+      "difficulty": 3,
+      "stem": "在棱长为 2 的正方体 ABCD-A₁B₁C₁D₁ 中，与棱 AB 异面的棱共有（　）",
+      "options": [
+        { "key": "A", "text": "2 条" },
+        { "key": "B", "text": "3 条" },
+        { "key": "C", "text": "6 条" },
+        { "key": "D", "text": "4 条" }
+      ],
+      "answer": ["D"],
+      "explanation": "正方体共有 12 条棱。与 AB 平行的棱有 CD、A₁B₁、C₁D₁ 共 3 条；与 AB 相交的棱有 AD、AA₁、BC、BB₁ 共 4 条；剩下除去 AB 本身，与 AB 既不相交也不平行的棱有 12-1-4-3=4 条，它们都与 AB 异面。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/立体几何初步",
+      "tags": ["2027河北单招", "数学", "几何与代数", "异面直线"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["直线与平面平行"],
+      "difficulty": 2,
+      "stem": "若两条直线都平行于同一个平面，则这两条直线一定平行。",
+      "answer": false,
+      "explanation": "两条直线都平行于同一个平面时，它们可能平行，也可能相交或异面。例如正方体 ABCD-A₁B₁C₁D₁ 中，棱 AB 与棱 AD 都平行于平面 A₁B₁C₁D₁，但 AB 与 AD 相交，所以说法错误。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/立体几何初步",
+      "tags": ["2027河北单招", "数学", "几何与代数", "直线与平面平行"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["直线与平面垂直"],
+      "difficulty": 2,
+      "stem": "若直线 l 垂直于平面 α，直线 m 在平面 α 内，则 l 与 m 垂直。",
+      "answer": true,
+      "explanation": "由直线与平面垂直的定义，直线 l 垂直于平面 α，则 l 与平面 α 内的任意直线都垂直。因为 m 在 α 内，所以 l⊥m，说法正确。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/立体几何初步",
+      "tags": ["2027河北单招", "数学", "几何与代数", "直线与平面垂直"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["余弦定理"],
+      "difficulty": 2,
+      "stem": "在△ABC 中，a=2，b=3，C=60°，则 c 等于（　）",
+      "options": [
+        { "key": "A", "text": "√7" },
+        { "key": "B", "text": "√13" },
+        { "key": "C", "text": "√19" },
+        { "key": "D", "text": "7" }
+      ],
+      "answer": ["A"],
+      "explanation": "由余弦定理 c²=a²+b²-2ab cos C=2²+3²-2×2×3×cos60°=4+9-6=7，所以 c=√7。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/解三角形",
+      "tags": ["2027河北单招", "数学", "几何与代数", "余弦定理"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["正弦定理"],
+      "difficulty": 2,
+      "stem": "在△ABC 中，A=30°，B=45°，a=2，则 b 等于（　）",
+      "options": [
+        { "key": "A", "text": "√2" },
+        { "key": "B", "text": "2√2" },
+        { "key": "C", "text": "2√3" },
+        { "key": "D", "text": "4" }
+      ],
+      "answer": ["B"],
+      "explanation": "由正弦定理 a/sin A=b/sin B，得 b=a·sin B/sin A=2×(√2/2)/(1/2)=2√2。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/解三角形",
+      "tags": ["2027河北单招", "数学", "几何与代数", "正弦定理"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["余弦定理"],
+      "difficulty": 2,
+      "stem": "在△ABC 中，a=3，b=4，c=5，则 C 等于（　）",
+      "options": [
+        { "key": "A", "text": "30°" },
+        { "key": "B", "text": "45°" },
+        { "key": "C", "text": "60°" },
+        { "key": "D", "text": "90°" }
+      ],
+      "answer": ["D"],
+      "explanation": "由余弦定理 cos C=(a²+b²-c²)/(2ab)=(3²+4²-5²)/(2×3×4)=0，所以 C=90°。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/解三角形",
+      "tags": ["2027河北单招", "数学", "几何与代数", "余弦定理"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["余弦定理"],
+      "difficulty": 2,
+      "stem": "在△ABC 中，b=2，c=1，A=60°，则 a 等于（　）",
+      "options": [
+        { "key": "A", "text": "1" },
+        { "key": "B", "text": "√2" },
+        { "key": "C", "text": "√3" },
+        { "key": "D", "text": "3" }
+      ],
+      "answer": ["C"],
+      "explanation": "由余弦定理 a²=b²+c²-2bc cos A=2²+1²-2×2×1×cos60°=4+1-2=3，所以 a=√3。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/解三角形",
+      "tags": ["2027河北单招", "数学", "几何与代数", "余弦定理"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "几何与代数",
+      "knowledge_points": ["正弦定理"],
+      "difficulty": 2,
+      "stem": "在△ABC 中，A=60°，a=√3，b=1，则角 B 等于（　）",
+      "options": [
+        { "key": "A", "text": "30°" },
+        { "key": "B", "text": "45°" },
+        { "key": "C", "text": "60°" },
+        { "key": "D", "text": "90°" }
+      ],
+      "answer": ["A"],
+      "explanation": "由正弦定理 sin B=b·sin A/a=1×(√3/2)/√3=1/2。所以 B=30° 或 150°。因为 b<a，所以 B<A=60°，只能取 B=30°。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·几何与代数/解三角形",
+      "tags": ["2027河北单招", "数学", "几何与代数", "正弦定理"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["古典概型"],
+      "difficulty": 1,
+      "stem": "掷一枚质地均匀的骰子，出现点数为偶数的概率是（　）",
+      "options": [
+        { "key": "A", "text": "1/6" },
+        { "key": "B", "text": "1/3" },
+        { "key": "C", "text": "1/2" },
+        { "key": "D", "text": "2/3" }
+      ],
+      "answer": ["C"],
+      "explanation": "骰子的 6 个点数等可能出现，偶数点有 2、4、6 共 3 个，所以所求概率 P=3/6=1/2。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/概率",
+      "tags": ["2027河北单招", "数学", "概率与统计", "古典概型"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["古典概型"],
+      "difficulty": 2,
+      "stem": "从 1，2，3，4，5 这五个数中任取一个数，取到的数是素数的概率是（　）",
+      "options": [
+        { "key": "A", "text": "1/5" },
+        { "key": "B", "text": "2/5" },
+        { "key": "C", "text": "4/5" },
+        { "key": "D", "text": "3/5" }
+      ],
+      "answer": ["D"],
+      "explanation": "1 到 5 中，素数有 2、3、5 共 3 个。任取一个数有 5 种等可能结果，所以取到素数的概率为 3/5。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/概率",
+      "tags": ["2027河北单招", "数学", "概率与统计", "古典概型"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["古典概型"],
+      "difficulty": 3,
+      "stem": "袋中有 3 个红球和 2 个白球，这些球除颜色外完全相同。从中随机取出 2 个球，则取出的 2 个球都是红球的概率是（　）",
+      "options": [
+        { "key": "A", "text": "1/10" },
+        { "key": "B", "text": "3/10" },
+        { "key": "C", "text": "2/5" },
+        { "key": "D", "text": "3/5" }
+      ],
+      "answer": ["B"],
+      "explanation": "从 5 个球中任取 2 个，共有 10 种等可能的结果；其中 2 个都是红球的结果有 3 种，所以概率为 3/10。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/概率",
+      "tags": ["2027河北单招", "数学", "概率与统计", "古典概型"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["互斥事件"],
+      "difficulty": 2,
+      "stem": "已知事件 A 与 B 互斥，P(A)=0.3，P(B)=0.4，则 P(A∪B) 等于（　）",
+      "options": [
+        { "key": "A", "text": "0.7" },
+        { "key": "B", "text": "0.1" },
+        { "key": "C", "text": "0.12" },
+        { "key": "D", "text": "1.2" }
+      ],
+      "answer": ["A"],
+      "explanation": "因为 A 与 B 互斥，所以 P(A∪B)=P(A)+P(B)=0.3+0.4=0.7。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/概率",
+      "tags": ["2027河北单招", "数学", "概率与统计", "互斥事件"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["相互独立事件"],
+      "difficulty": 2,
+      "stem": "甲、乙两人独立射击一次，甲命中的概率为 0.6，乙命中的概率为 0.5，则两人都命中的概率是（　）",
+      "options": [
+        { "key": "A", "text": "0.1" },
+        { "key": "B", "text": "0.5" },
+        { "key": "C", "text": "0.3" },
+        { "key": "D", "text": "1.1" }
+      ],
+      "answer": ["C"],
+      "explanation": "两人命中相互独立，由独立事件同时发生的概率公式，两人都命中的概率为 0.6×0.5=0.3。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/概率",
+      "tags": ["2027河北单招", "数学", "概率与统计", "相互独立事件"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["相互独立事件"],
+      "difficulty": 3,
+      "stem": "甲、乙两人独立射击同一目标，甲命中的概率为 0.7，乙命中的概率为 0.8，则目标至少有一人命中的概率是（　）",
+      "options": [
+        { "key": "A", "text": "0.24" },
+        { "key": "B", "text": "0.56" },
+        { "key": "C", "text": "0.98" },
+        { "key": "D", "text": "0.94" }
+      ],
+      "answer": ["D"],
+      "explanation": "两人都未命中的概率为 (1-0.7)×(1-0.8)=0.3×0.2=0.06。所以至少有一人命中的概率为 1-0.06=0.94。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/概率",
+      "tags": ["2027河北单招", "数学", "概率与统计", "相互独立事件"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["平均数"],
+      "difficulty": 1,
+      "stem": "数据 2，4，6，8，10 的平均数是（　）",
+      "options": [
+        { "key": "A", "text": "4" },
+        { "key": "B", "text": "5" },
+        { "key": "C", "text": "6" },
+        { "key": "D", "text": "8" }
+      ],
+      "answer": ["C"],
+      "explanation": "平均数 = (2+4+6+8+10)/5=30/5=6。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/统计",
+      "tags": ["2027河北单招", "数学", "概率与统计", "平均数"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["中位数"],
+      "difficulty": 1,
+      "stem": "数据 2，4，4，6，9 的中位数是（　）",
+      "options": [
+        { "key": "A", "text": "2" },
+        { "key": "B", "text": "4" },
+        { "key": "C", "text": "5" },
+        { "key": "D", "text": "6" }
+      ],
+      "answer": ["B"],
+      "explanation": "这组数据已按从小到大排列，共 5 个数，中间第 3 个数是 4，所以中位数为 4。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/统计",
+      "tags": ["2027河北单招", "数学", "概率与统计", "中位数"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["方差"],
+      "difficulty": 2,
+      "stem": "数据 1，3，5，7 的方差是（　）",
+      "options": [
+        { "key": "A", "text": "3" },
+        { "key": "B", "text": "4" },
+        { "key": "C", "text": "8" },
+        { "key": "D", "text": "5" }
+      ],
+      "answer": ["D"],
+      "explanation": "平均数为 (1+3+5+7)/4=4。方差 s²=[(1-4)²+(3-4)²+(5-4)²+(7-4)²]/4=(9+1+1+9)/4=5。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/统计",
+      "tags": ["2027河北单招", "数学", "概率与统计", "方差"]
+    },
+    {
+      "type": "single",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["分层随机抽样"],
+      "difficulty": 2,
+      "stem": "某校共有男生 600 人、女生 400 人。用分层随机抽样的方法从全体学生中抽取 50 人，则抽取的男生人数为（　）",
+      "options": [
+        { "key": "A", "text": "20" },
+        { "key": "B", "text": "30" },
+        { "key": "C", "text": "25" },
+        { "key": "D", "text": "35" }
+      ],
+      "answer": ["B"],
+      "explanation": "总人数为 600+400=1000 人，抽样比为 50/1000=1/20。按人数比例分配，抽取的男生人数为 600×1/20=30。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/统计",
+      "tags": ["2027河北单招", "数学", "概率与统计", "分层随机抽样"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["相互独立事件"],
+      "difficulty": 2,
+      "stem": "若事件 A 与 B 相互独立，且 P(A)=0.5，P(B)=0.4，则 P(A∩B)=0.2。",
+      "answer": true,
+      "explanation": "事件 A 与 B 相互独立时，P(A∩B)=P(A)P(B)=0.5×0.4=0.2，说法正确。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/概率",
+      "tags": ["2027河北单招", "数学", "概率与统计", "相互独立事件"]
+    },
+    {
+      "type": "boolean",
+      "subject": "数学",
+      "category": "概率与统计",
+      "knowledge_points": ["方差"],
+      "difficulty": 2,
+      "stem": "数据 1，2，3，4，5 的方差是 2。",
+      "answer": true,
+      "explanation": "平均数为 (1+2+3+4+5)/5=3。方差 s²=[(1-3)²+(2-3)²+(3-3)²+(4-3)²+(5-3)²]/5=(4+1+0+1+4)/5=2，说法正确。",
+      "source": "2027年河北省高职单招考试说明（面向普通高中毕业生）",
+      "source_ref": "数学·概率与统计/统计",
+      "tags": ["2027河北单招", "数学", "概率与统计", "方差"]
+    }
+  ]
+}

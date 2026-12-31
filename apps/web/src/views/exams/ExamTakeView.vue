@@ -6,8 +6,9 @@ import { ApiClientError } from '../../api/client';
 import type { AttemptResult, ExamPaper } from '../../types';
 import { answerText, formatDuration, typeLabel } from '../../utils/format';
 import { useToast } from '../../composables/useToast';
-import { useAiPetStore } from '../../stores/aiPet';
+import { useCompanionStore } from '../../stores/companion';
 import QuestionOptions from '../../components/QuestionOptions.vue';
+import RichContent from '../../components/RichContent.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import LoadingBlock from '../../components/LoadingBlock.vue';
 import { Flag } from '@lucide/vue';
@@ -15,7 +16,7 @@ import { Flag } from '@lucide/vue';
 const route = useRoute();
 const router = useRouter();
 const toast = useToast();
-const aiPet = useAiPetStore();
+const companion = useCompanionStore();
 
 const attemptId = computed(() => String(route.params.id ?? ''));
 const paper = ref<ExamPaper | null>(null);
@@ -192,30 +193,44 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(() => {
-  aiPet.setScene({ kind: 'exam', attemptId: attemptId.value });
-  load();
-  window.addEventListener('beforeunload', beforeUnload);
-});
-
-// 当前考试题同步给桌宠（考试中询问 AI 会自动带上题目，且本题不计分）
+/**
+ * 把当前题目同步给「大肥鱼」AI 助手。
+ * 考试模式：只提交题干与选项，不提交答案/解析；服务端也会再剔一次，
+ * 并且系统提示词要求它只讲思路、不给答案。
+ */
 watch(
-  () => paper.value?.questions[current.value]?.questionId,
-  () => {
-    const item = paper.value?.questions[current.value];
-    if (!item) return;
-    aiPet.setScene({ kind: 'exam', attemptId: attemptId.value });
-    aiPet.setQuestion({ id: item.questionId, stem: item.stem });
+  question,
+  (item) => {
+    if (!item) {
+      companion.clearQuestion();
+      return;
+    }
+    companion.setQuestion(
+      {
+        stem: item.stem,
+        type: item.type,
+        knowledgePoints: item.knowledgePoints,
+        options: item.options,
+        userAnswer: answers.value[item.id] ?? item.userAnswer ?? [],
+        answered: item.answered,
+        isCorrect: null,
+      },
+      'exam',
+    );
   },
   { immediate: true },
 );
 
+onMounted(() => {
+  load();
+  window.addEventListener('beforeunload', beforeUnload);
+});
+
 onBeforeUnmount(() => {
-  aiPet.resetQuestion();
-  aiPet.setScene(null);
   if (tickTimer) window.clearInterval(tickTimer);
   for (const timer of saveTimers.values()) window.clearTimeout(timer);
   window.removeEventListener('beforeunload', beforeUnload);
+  companion.clearQuestion();
 });
 </script>
 
@@ -265,7 +280,7 @@ onBeforeUnmount(() => {
           <span class="badge">第 {{ current + 1 }} / {{ total }} 题</span>
           <span v-if="question.flagged" class="badge badge-warning">已标记</span>
         </div>
-        <p class="question-stem">{{ question.stem }}</p>
+        <div class="question-stem"><RichContent :text="question.stem" /></div>
         <QuestionOptions
           v-model="selected"
           :options="question.options"

@@ -174,6 +174,58 @@ users 1──n admin_audit_logs
 
 键值配置：`ai_enabled`、`ai_daily_task_limit`、`ai_max_questions_per_request`、`site_name`。
 
+### 19. ai_chat_usage
+
+AI 学习助手（大肥鱼）的每日用量，来自 `migrations/0002_ai_chat.sql`。
+
+| 列 | 说明 |
+| --- | --- |
+| user_id | 用户 ID，外键 → `users(id)`，`ON DELETE CASCADE` |
+| day | 按 `TZ_OFFSET_MINUTES` 换算后的本地日期，格式 `yyyy-MM-dd` |
+| messages | 当天已用条数 |
+| total_tokens | 当天累计 token（仅成本统计） |
+| updated_at | Unix 毫秒 |
+
+主键为 `(user_id, day)`，索引 `idx_ai_chat_usage_day (day)`。
+
+**刻意不保存任何聊天内容**——问句与回答只存在于浏览器内存，刷新即清空；因此本表泄露也还原不出用户问了什么算式。
+
+每日配额用一条语句原子占用（`WHERE ai_chat_usage.messages < limit` 保证超限时不写库也不返回行）：
+
+```sql
+INSERT INTO ai_chat_usage (user_id, day, messages, total_tokens, updated_at)
+VALUES (?, ?, 1, 0, ?)
+ON CONFLICT(user_id, day) DO UPDATE SET
+  messages = ai_chat_usage.messages + 1,
+  updated_at = excluded.updated_at
+WHERE ai_chat_usage.messages < ?
+RETURNING messages;
+```
+
+### 20. media_assets
+
+题目图片媒体，来自 `migrations/0003_media.sql`。
+
+| 列 | 说明 |
+| --- | --- |
+| id | 主键，形如 `img_xxx`；题目文本中以 `![说明](/api/v1/media/<id>)` 引用 |
+| filename | 原始文件名（已清理路径与非法字符，截断 120） |
+| mime | 只允许 `image/png`、`image/jpeg`、`image/webp`、`image/gif`、`image/avif`（按文件魔数识别，拒绝 SVG） |
+| size_bytes | 原始字节数 |
+| storage | `r2` 或 `d1` |
+| r2_key | R2 对象 key（`media/<id>/<filename>`）；存 D1 时为 NULL |
+| data_base64 | 图片内容的 base64；存 R2 时为 NULL。D1 模式单张 ≤ 700KB，R2 模式 ≤ 8MB |
+| width / height | 预留（当前为 NULL，由前端按需读取） |
+| alt_text | 预留 |
+| created_by | 上传管理员 ID |
+| created_at | 上传时间（毫秒时间戳） |
+
+索引：`idx_media_assets_created_at (created_at)`。上传/删除都会写 `admin_audit_logs`（`media.upload` / `media.delete`）。
+
+> 题目表 `questions` 本身不新增列：图片通过题干/选项/解析里的 Markdown 图片语法引用媒体 ID，因此导入/导出、AI 出题、试卷快照、成绩复盘都能自然携带图片。
+
+AI 调用失败时会 `UPDATE … messages = messages - 1` 归还一次，避免用户为失败付费。
+
 ---
 
 ## 迁移

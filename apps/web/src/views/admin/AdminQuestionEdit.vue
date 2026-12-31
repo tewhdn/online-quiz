@@ -2,9 +2,11 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { adminApi } from '../../api';
-import type { AdminQuestion, QuestionOption, QuestionStatus, QuestionType } from '../../types';
+import type { AdminQuestion, MediaAsset, QuestionOption, QuestionStatus, QuestionType } from '../../types';
 import { useToast } from '../../composables/useToast';
 import LoadingBlock from '../../components/LoadingBlock.vue';
+import RichContent from '../../components/RichContent.vue';
+import AdminImageUploadButton from '../../components/AdminImageUploadButton.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -66,6 +68,20 @@ function toggleAnswer(key: string): void {
     return;
   }
   form.answer = form.answer.includes(key) ? form.answer.filter((item) => item !== key) : [...form.answer, key].sort();
+}
+
+function appendImage(target: 'stem' | 'explanation' | 'option', asset: MediaAsset, optionKey?: string): void {
+  const alt = asset.filename.replace(/[[\]]/g, '').slice(0, 80) || '题目图片';
+  const markdown = `![${alt}](${asset.url})`;
+  if (target === 'stem') {
+    form.stem = form.stem.trim() ? `${form.stem.trim()}\n${markdown}` : markdown;
+  } else if (target === 'explanation') {
+    form.explanation = form.explanation.trim() ? `${form.explanation.trim()}\n${markdown}` : markdown;
+  } else {
+    const option = form.options.find((item) => item.key === optionKey);
+    if (option) option.text = option.text.trim() ? `${option.text.trim()}\n${markdown}` : markdown;
+  }
+  toast.success('图片已插入，保存题目后生效');
 }
 
 function onTypeChange(): void {
@@ -229,8 +245,14 @@ onMounted(load);
         </div>
 
         <div class="field" style="margin-top: 16px">
-          <label for="edit-stem">题干</label>
-          <textarea id="edit-stem" v-model="form.stem" class="textarea" rows="4" placeholder="请输入完整题干，支持换行与代码文本" maxlength="5000" />
+          <div class="row-between">
+            <label for="edit-stem">题干</label>
+            <AdminImageUploadButton label="题干插入图片" @uploaded="(asset) => appendImage('stem', asset)" />
+          </div>
+          <textarea id="edit-stem" v-model="form.stem" class="textarea" rows="4" placeholder="请输入完整题干，支持换行；可插入图片" maxlength="5000" />
+          <div v-if="form.stem.includes('/api/v1/media/')" class="image-preview">
+            <RichContent :text="form.stem" :zoomable="false" />
+          </div>
         </div>
 
         <div v-if="isChoice" class="field" style="margin-top: 16px">
@@ -244,7 +266,11 @@ onMounted(load);
                 @change="toggleAnswer(option.key)"
               />
               <span class="badge" style="min-width: 30px; justify-content: center">{{ option.key }}</span>
-              <input v-model="option.text" class="input" :placeholder="`选项 ${option.key} 内容`" />
+              <input v-model="option.text" class="input" :placeholder="`选项 ${option.key} 内容（可插入图片）`" />
+              <AdminImageUploadButton
+                label="图片"
+                @uploaded="(asset) => appendImage('option', asset, option.key)"
+              />
               <button class="btn btn-sm btn-ghost" type="button" :disabled="form.options.length <= 2" @click="removeOption(index)">删除</button>
             </div>
           </div>
@@ -263,8 +289,14 @@ onMounted(load);
         </div>
 
         <div class="field" style="margin-top: 16px">
-          <label for="edit-explanation">解析</label>
+          <div class="row-between">
+            <label for="edit-explanation">解析</label>
+            <AdminImageUploadButton label="解析插入图片" @uploaded="(asset) => appendImage('explanation', asset)" />
+          </div>
           <textarea id="edit-explanation" v-model="form.explanation" class="textarea" rows="3" placeholder="答题后向用户展示的解析" maxlength="5000" />
+          <div v-if="form.explanation.includes('/api/v1/media/')" class="image-preview">
+            <RichContent :text="form.explanation" :zoomable="false" />
+          </div>
         </div>
 
         <div class="form-grid" style="margin-top: 16px">

@@ -1,7 +1,7 @@
 import { jsonrepair } from 'jsonrepair';
 import { ApiError } from '../utils/errors.ts';
 import { newId } from '../utils/id.ts';
-import { nowMs, startOfDay } from '../utils/time.ts';
+import { nowMs, startOfDay, formatDate } from '../utils/time.ts';
 import { validateQuestionInput, type NormalizedQuestion } from '../validators/question.ts';
 import { validateAiGenerateInput, type AiGenerateInput } from '../validators/ai.ts';
 import * as aiRepo from '../repositories/ai-repo.ts';
@@ -14,89 +14,23 @@ import { logWarn } from '../utils/logger.ts';
 import type { AppConfig } from '../utils/config.ts';
 import type { AuthUser } from '../types/env.ts';
 import type { QuestionStatus } from '../types/models.ts';
+import { callDeepSeek as callDeepSeekApi, type DeepSeekUsage } from './deepseek-client.ts';
+import { chatUsageStats } from '../repositories/chat-repo.ts';
 
 const MAX_AI_TEXT_CHARS = 24_000;
 
-// ---------------------------------------------------------------------------
-// DeepSeek 调用封装
-// ---------------------------------------------------------------------------
-
-interface DeepSeekUsage {
-  prompt_tokens?: number;
-  completion_tokens?: number;
-  total_tokens?: number;
-}
-
-interface DeepSeekResponse {
-  choices?: Array<{ message?: { content?: string } }>;
-  usage?: DeepSeekUsage;
-  error?: { message?: string; type?: string };
-}
-
-interface CallResult {
-  content: string;
-  usage: DeepSeekUsage | null;
-  requestCount: number;
-}
-
-async function callDeepSeek(
+/** 便捷包装：保留原有调用签名（出题场景总是 JSON 模式）。 */
+function callDeepSeek(
   config: AppConfig,
   messages: Array<{ role: 'system' | 'user'; content: string }>,
   options: { temperature?: number; maxTokens?: number; jsonMode?: boolean },
-): Promise<CallResult> {
-  if (!config.deepseekApiKey) {
-    throw ApiError.serviceUnavailable('未配置 DeepSeek API Key，请在 Cloudflare Worker 中设置 DEEPSEEK_API_KEY');
-  }
-  const body: Record<string, unknown> = {
-    model: config.deepseekModel,
-    messages,
-    temperature: options.temperature ?? 0.4,
-    max_tokens: options.maxTokens ?? config.aiMaxOutputTokens,
-    stream: false,
-  };
-  if (options.jsonMode !== false) body.response_format = { type: 'json_object' };
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), config.aiTimeoutMs);
-  try {
-    const response = await fetch(`${config.deepseekBaseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${config.deepseekApiKey}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    const text = await response.text();
-    if (!response.ok) {
-      if (response.status === 401) throw ApiError.serviceUnavailable('DeepSeek API Key 无效，请检查 Secret 配置');
-      if (response.status === 402) throw ApiError.serviceUnavailable('DeepSeek 账户余额不足，请充值后重试');
-      if (response.status === 429) throw ApiError.tooManyRequests('DeepSeek 接口请求过于频繁，请稍后重试');
-      throw ApiError.serviceUnavailable(`DeepSeek 接口返回 ${response.status}`, { body: text.slice(0, 300) });
-    }
-    let parsed: DeepSeekResponse;
-    try {
-      parsed = JSON.parse(text) as DeepSeekResponse;
-    } catch {
-      throw ApiError.serviceUnavailable('DeepSeek 返回内容不是合法 JSON');
-    }
-    const content = parsed.choices?.[0]?.message?.content;
-    if (!content || typeof content !== 'string') {
-      throw ApiError.serviceUnavailable('DeepSeek 返回内容为空');
-    }
-    return { content, usage: parsed.usage ?? null, requestCount: 1 };
-  } catch (error) {
-    if (error instanceof ApiError) throw error;
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw ApiError.serviceUnavailable('DeepSeek 调用超时，请减少生成数量或稍后重试');
-    }
-    throw ApiError.serviceUnavailable('无法连接 DeepSeek 接口，请检查网络或 BASE_URL 配置');
-  } finally {
-    clearTimeout(timer);
-  }
+) {
+  return callDeepSeekApi(config, messages, options);
 }
+
+// ---------------------------------------------------------------------------
+// DeepSeek 调用封装已抽取到 ./deepseek-client.ts（对话与出题共用）
+// ---------------------------------------------------------------------------
 
 function extractJson(text: string): unknown {
   const trimmed = text.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
@@ -902,11 +836,12 @@ export async function aiDashboard(db: D1Database, config: AppConfig) {
   const now = nowMs();
   const monthAgo = now - 30 * 86_400_000;
   const dayStart = startOfDay(now, config.tzOffset);
-  const [monthly, todayTasks, runtime, pendingReview] = await Promise.all([
+  const [monthly, todayTasks, runtime, pendingReview, chat] = await Promise.all([
     aiRepo.aiUsageStats(db, monthAgo),
     aiRepo.countAiTasksSince(db, dayStart),
     getAiRuntimeConfig(db, config),
     aiRepo.aiUsageStats(db, dayStart),
+    chatUsageStats(db, formatDate(monthAgo, config.tzOffset)),
   ]);
   return {
     enabled: runtime.enabled,
@@ -915,6 +850,12 @@ export async function aiDashboard(db: D1Database, config: AppConfig) {
     todayTasks,
     last30Days: monthly,
     pendingReview: pendingReview.pendingReview,
+    // 学习助手（大肥鱼）对话用量：只统计条数与 token，不含聊天内容
+    chat: {
+      enabled: config.aiChatEnabled,
+      dailyLimit: config.aiChatDailyLimit,
+      ...chat,
+    },
   };
 }
 

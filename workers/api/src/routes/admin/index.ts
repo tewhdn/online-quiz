@@ -6,6 +6,7 @@ import { registerAdminAiRoutes } from './ai.ts';
 import { registerAdminExamRoutes } from './exams.ts';
 import { registerAdminAnnouncementRoutes } from './announcements.ts';
 import { registerAdminSystemRoutes } from './system.ts';
+import { registerAdminMediaRoutes } from './media.ts';
 
 export function registerAdminRoutes(router: Router): void {
   registerAdminSystemRoutes(router);
@@ -15,4 +16,5 @@ export function registerAdminRoutes(router: Router): void {
   registerAdminAiRoutes(router);
   registerAdminExamRoutes(router);
   registerAdminAnnouncementRoutes(router);
+  registerAdminMediaRoutes(router);
 }

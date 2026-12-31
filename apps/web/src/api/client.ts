@@ -54,6 +54,8 @@ interface RequestOptions {
   signal?: AbortSignal;
   headers?: Record<string, string>;
   formData?: FormData;
+  /** 页面关闭或切后台时仍允许请求完成（例如后台提交答案）。 */
+  keepalive?: boolean;
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
@@ -79,6 +81,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       body,
       credentials: 'same-origin',
       signal: options.signal,
+      keepalive: options.keepalive,
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;

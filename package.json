@@ -31,7 +31,9 @@
     "deploy": "npm run build && npm run deploy -w workers/api",
     "seed:demo": "node scripts/import-questions.mjs workers/api/seeds/demo-questions.json --commit --sqlite workers/api/.local/quiz.sqlite --status published",
     "bank:build": "node scripts/generate-ten-category-it.mjs",
-    "seed:ten-category": "node scripts/import-questions.mjs workers/api/seeds/ten-category-it-500.json --commit --sqlite workers/api/.local/quiz.sqlite --status published"
-  },
-  "license": "MIT"
+    "seed:ten-category": "node scripts/import-questions.mjs workers/api/seeds/ten-category-it-500.json --commit --sqlite workers/api/.local/quiz.sqlite --status published",
+    "seed:2027": "node scripts/import-2027-bank.mjs",
+    "seed:2027:preview": "node scripts/import-2027-bank.mjs --preview",
+    "smoke:local": "node scripts/smoke-local.mjs"
+  }
 }

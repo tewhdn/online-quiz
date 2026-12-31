@@ -27,6 +27,11 @@ export interface Env {
   AI_MAX_OUTPUT_TOKENS?: string;
   AI_TIMEOUT_MS?: string;
 
+  /** 学习助手（大肥鱼）对话 */
+  AI_CHAT_ENABLED?: string;
+  AI_CHAT_DAILY_LIMIT?: string;
+  AI_CHAT_MAX_OUTPUT_TOKENS?: string;
+
   /** 上传与本地化 */
   UPLOAD_MAX_BYTES?: string;
   TZ_OFFSET_MINUTES?: string;
@@ -58,8 +63,6 @@ export interface RequestContext {
   session?: SessionInfo;
   ipHash?: string;
   userAgent?: string;
-  /** Cloudflare ExecutionContext，用于 waitUntil 后台任务 */
-  execCtx?: ExecutionContext;
 }
 
 export type Handler = (ctx: RequestContext) => Promise<Response>;

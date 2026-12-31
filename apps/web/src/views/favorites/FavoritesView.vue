@@ -9,6 +9,8 @@ import { useToast } from '../../composables/useToast';
 import LoadingBlock from '../../components/LoadingBlock.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
+import RichContent from '../../components/RichContent.vue';
+import { cachePracticeSession } from '../../utils/practiceSessionCache';
 
 const router = useRouter();
 const toast = useToast();
@@ -55,6 +57,7 @@ async function startPractice(): Promise<void> {
   starting.value = true;
   try {
     const result = await practiceApi.start({ mode: 'favorite', count: 10 });
+    cachePracticeSession(result.data, 'favorite');
     await router.push(`/practice/session/${result.data.sessionId}`);
   } catch (err) {
     toast.error(err instanceof Error ? err.message : '开始收藏练习失败');
@@ -97,7 +100,7 @@ onMounted(load);
             <span class="badge">{{ item.question.subject }}</span>
             <span class="tiny muted">收藏于 {{ formatRelative(item.createdAt) }}</span>
           </div>
-          <p class="question-stem" style="font-size: 1rem">{{ item.question.stem }}</p>
+          <div class="question-stem" style="font-size: 1rem"><RichContent :text="item.question.stem" /></div>
           <div class="row" style="margin-top: 12px; justify-content: flex-end">
             <button class="btn btn-sm btn-ghost" :disabled="removing === item.id" @click="remove(item)">取消收藏</button>
             <RouterLink class="btn btn-sm btn-soft" to="/practice">练习同类题</RouterLink>

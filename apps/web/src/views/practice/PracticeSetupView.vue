@@ -5,6 +5,7 @@ import { practiceApi, questionApi } from '../../api';
 import type { FilterOptions } from '../../types';
 import { difficultyLabel, modeLabel } from '../../utils/format';
 import { useToast } from '../../composables/useToast';
+import { cachePracticeSession } from '../../utils/practiceSessionCache';
 import { BookOpen, BookX, FolderTree, KeyRound, Library, Shuffle, Shapes, Star, TrendingUp } from '@lucide/vue';
 
 const router = useRouter();
@@ -103,6 +104,8 @@ async function start(): Promise<void> {
     if (result.data.total < count.value) {
       toast.info(`题库中符合条件的题目只有 ${result.data.total} 道，已全部加入练习`);
     }
+    // 把刚拿到的题目与判分信息交给答题页，进入后不再重复请求会话详情。
+    cachePracticeSession(result.data, mode.value);
     await router.push({ name: 'practice-session', params: { id: result.data.sessionId } });
   } catch (err) {
     error.value = err instanceof Error ? err.message : '开始练习失败';

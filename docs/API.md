@@ -209,11 +209,14 @@
 
 `mode`：`random` / `sequence` / `subject` / `category` / `knowledge` / `type` / `difficulty` / `mistake` / `favorite`。
 
-返回 `{ sessionId, questions, total, requested }`。无可用题目返回 409。
+返回 `{ sessionId, questions, total, requested, keys }`。无可用题目返回 409。
+
+- `questions` 不含答案/解析（`PublicQuestion`）。
+- `keys` 为与 `questions` 一一对应的 `{ questionId, correctAnswer, explanation }`，供前端本地即时判分；这是练习模式为「零延迟判分」做的取舍，**考试接口不下发答案**。
 
 ### GET /api/v1/practice/sessions/:id
 
-恢复练习：返回会话、题目（不含答案）、已答题的判分结果与解析。
+恢复练习：返回 `{ session, questions, keys, answers }`。题目顺序与会话一致，`questions` 不含答案；`answers` 为已答题的判分结果（含 `correctAnswer`、`explanation`）。整个视图通过一次 D1 batch 读取。
 
 ### POST /api/v1/practice/sessions/:id/submit
 
@@ -500,7 +503,141 @@ body：`{ "mastered": true }`（可省略，默认 true）。`id` 为错题记�
 
 ---
 
-## 8. 限流参考
+## 8. AI 学习助手（大肥鱼）
+
+面向**普通用户**的桌宠对话接口，与 `/admin/ai/*` 的管理端出题接口完全分离。会话无状态：历史记录由前端回传，服务端只做截断与白名单过滤，不落库。
+
+### GET `/ai/companion`
+
+查询可用状态与今日剩余次数。
+
+```json
+{
+  "ok": true,
+  "data": {
+    "enabled": true,
+    "deepseekConfigured": true,
+    "dailyLimit": 80,
+    "name": "大肥鱼",
+    "used": 3,
+    "remaining": 77,
+    "day": "2026-11-01"
+  }
+}
+```
+
+`enabled` 为 `false` 时前端不渲染桌宠（可能原因：`AI_CHAT_ENABLED=false`、管理端关闭了 AI 总开关、未配置 `DEEPSEEK_API_KEY`）。
+
+### POST `/ai/chat`
+
+请求体：
+
+```json
+{
+  "mode": "practice",
+  "message": "这题为什么选 B？",
+  "history": [
+    { "role": "user", "content": "上一轮提问" },
+    { "role": "assistant", "content": "上一轮回答" }
+  ],
+  "context": {
+    "stem": "IPv4 地址的长度是多少位？",
+    "type": "single",
+    "subject": "计算机基础",
+    "category": "计算机网络",
+    "knowledgePoints": ["IPv4"],
+    "options": [{ "key": "A", "text": "16 位" }, { "key": "B", "text": "32 位" }],
+    "userAnswer": ["A"],
+    "answered": true,
+    "isCorrect": false,
+    "correctAnswer": ["B"],
+    "explanation": "IPv4 使用 32 位地址。"
+  }
+}
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `mode` | `none` / `practice` / `exam` / `review`，默认 `none` |
+| `message` | 必填，1-800 字符 |
+| `history` | 可选，最多取最近 10 轮、总长 ≤ 6000 字符；`role` 只接受 `user` / `assistant`（客户端伪造的 `system` 会被丢弃） |
+| `context` | 可选，当前题目；题干 ≤ 1000 字符、选项 ≤ 8 个 |
+
+> **考试模式**：`mode: "exam"` 时服务端会**强制丢弃** `correctAnswer` 与 `explanation`，即使前端传了也不会进入提示词；系统提示同时要求「绝对不直接给出最终答案或选项字母」。
+
+响应：
+
+```json
+{
+  "ok": true,
+  "data": {
+    "reply": "先数一下地址位数……",
+    "model": "deepseek-chat",
+    "usage": { "promptTokens": 820, "completionTokens": 160, "totalTokens": 980 },
+    "quota": { "limit": 80, "used": 4, "remaining": 76, "day": "2026-11-01" }
+  }
+}
+```
+
+| 状态 | 错误码 | 场景 |
+| --- | --- | --- |
+| 400 | `INVALID_INPUT` | 问题为空/超长、`mode` 非法、题干超长 |
+| 403 | `FORBIDDEN` | `AI_CHAT_ENABLED=false` 或管理端关闭 AI 总开关 |
+| 403 | `CSRF_FAILED` | 缺少 `X-CSRF-Token` |
+| 429 | `CHAT_QUOTA_EXCEEDED` | 超过每日条数，`details.remaining = 0` |
+| 429 | `RATE_LIMITED` | 5 分钟内超过 20 条 |
+| 503 | `SERVICE_UNAVAILABLE` | 未配置 Key / Key 无效 / 余额不足 / 超时 |
+
+**配额语义**：请求先原子占用一条（`INSERT … ON CONFLICT … DO UPDATE … WHERE messages < limit … RETURNING`），上游调用失败会自动归还，因此失败不消耗用户次数。
+
+---
+
+## 9. 题目图片媒体
+
+题目文本（题干、选项、解析）中用标准 Markdown 图片语法引用图片：
+
+```markdown
+![函数图像](/api/v1/media/img_xxx)
+```
+
+图片上传后返回的 `url` 即为 `/api/v1/media/<id>`，直接写入 Markdown 即可。
+
+### POST /api/v1/admin/media
+
+上传图片（**管理员**）。`Content-Type: multipart/form-data`，字段名 `file`。
+
+- 只允许 `image/png`、`image/jpeg`、`image/webp`、`image/gif`、`image/avif`；按文件魔数识别，伪装类型与 SVG 一律 400。
+- 大小上限：绑定 R2 时 8MB，未绑定 R2（存 D1）时 700KB；前端上传前会自动压缩到 WebP。
+- 返回 `201`：
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "img_xxx",
+    "url": "/api/v1/media/img_xxx",
+    "filename": "函数图像.png",
+    "mime": "image/png",
+    "sizeBytes": 12345,
+    "width": null,
+    "height": null
+  }
+}
+```
+
+### GET /api/v1/media/:id
+
+读取图片（**需要登录**）。返回二进制，`Content-Type` 为图片类型，`Content-Disposition: inline`，带 `Cache-Control: private, max-age=31536000, immutable` 与 `ETag`；请求头 `If-None-Match` 命中返回 `304`。不存在返回 `404`。
+
+### DELETE /api/v1/admin/media/:id
+
+删除图片（**管理员**），同时清理 D1 记录与 R2 对象，返回 `{ deleted: true }`。
+
+> 上传与删除都会写入 `admin_audit_logs`（`media.upload` / `media.delete`）。
+
+---
+
+## 10. 限流参考
 
 | 接口 | 限制 |
 | --- | --- |
@@ -512,7 +649,8 @@ body：`{ "mastered": true }`（可省略，默认 true）。`id` 为错题记�
 | `POST /exams/:id/start` | 15 / 分钟 |
 | `PUT /exam-attempts/:id/answers/:qid` | 600 / 分钟 |
 | `POST /exam-attempts/:id/submit` | 20 / 分钟 |
+| `POST /ai/chat` | 20 / 5 分钟 + 每用户每日上限（默认 80） |
 | `POST /admin/ai/generate` | 5 / 分钟 + 每日上限 |
 | `POST /admin/questions/import` | 10 / 分钟 |
 
-触发时返回 429 与 `Retry-After` 响应头。
+触发时返回 429 与 `Retry-After` 响应头（`CHAT_QUOTA_EXCEEDED` 属于「当日额度」，不带 `Retry-After`）。

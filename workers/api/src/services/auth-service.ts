@@ -7,7 +7,7 @@ import {
   createSession,
   createUser,
   createUserWithInvitation,
-  findSessionWithUser,
+  findSession,
   findUserById,
   findUserByUsername,
   revokeAllUserSessions,
@@ -311,12 +311,13 @@ export async function resolveSession(
 ): Promise<{ user: AuthUser; session: { tokenHash: string; csrfToken: string } } | null> {
   if (!token) return null;
   const tokenHash = await sha256Hex(token);
-  const resolved = await findSessionWithUser(db, tokenHash);
-  if (!resolved) return null;
-  if (resolved.session.expiresAt <= nowMs()) return null;
-  if (resolved.user.status !== 'active') return null;
+  const session = await findSession(db, tokenHash);
+  if (!session) return null;
+  if (session.expires_at <= nowMs()) return null;
+  const user = await findUserById(db, session.user_id);
+  if (!user || user.status !== 'active') return null;
   return {
-    user: toAuthUser(resolved.user),
-    session: { tokenHash, csrfToken: resolved.session.csrfToken },
+    user: toAuthUser(user),
+    session: { tokenHash, csrfToken: session.csrf_token },
   };
 }

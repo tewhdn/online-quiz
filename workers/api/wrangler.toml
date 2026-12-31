@@ -7,11 +7,6 @@ routes = [
   { pattern = "exam.shandiana.cn", custom_domain = true }
 ]
 
-# API 请求要访问 D1：让 API 的 Worker 尽量在数据库附近执行，减少每次查询的往返延迟。
-# 静态资源不走 Worker（run_worker_first 只包含 /api/*），仍由 Cloudflare 从最近节点返回。
-[placement]
-mode = "smart"
-
 # 前端构建产物由 Worker 静态资源托管（同源，无需额外 Pages 项目）
 [assets]
 directory = "../../apps/web/dist"
@@ -50,6 +45,12 @@ AI_MAX_INPUT_CHARS = "24000"
 AI_MAX_OUTPUT_TOKENS = "8000"
 AI_TIMEOUT_MS = "120000"
 UPLOAD_MAX_BYTES = "10485760"
+
+# 学习助手（大肥鱼）：面向普通用户的对话，与 AI 出题共用 DEEPSEEK_API_KEY
+# AI_CHAT_ENABLED 设为 "false" 可整体关闭该功能（前端挂件会自动隐藏）
+AI_CHAT_ENABLED = "true"
+AI_CHAT_DAILY_LIMIT = "80"
+AI_CHAT_MAX_OUTPUT_TOKENS = "700"
 
 # 生产环境建议：
 #   wrangler secret put DEEPSEEK_API_KEY

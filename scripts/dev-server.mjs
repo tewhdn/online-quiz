@@ -55,11 +55,100 @@ const env = {
   AI_MAX_INPUT_CHARS: '24000',
   AI_MAX_OUTPUT_TOKENS: '8000',
   AI_TIMEOUT_MS: '120000',
+  AI_CHAT_ENABLED: 'true',
+  AI_CHAT_DAILY_LIMIT: '80',
+  AI_CHAT_MAX_OUTPUT_TOKENS: '700',
   UPLOAD_MAX_BYTES: '10485760',
   ...readDevVars(),
 };
 
 const worker = (await import('../workers/api/src/index.ts')).default;
+
+// ---------------------------------------------------------------------------
+// 可选的本地 DeepSeek 模拟（DEEPSEEK_MOCK=1）
+// ---------------------------------------------------------------------------
+// 目的：没有真实 API Key 时也能完整体验「大肥鱼」对话的交互与提示词装配。
+//
+// 边界：只替换本进程的 globalThis.fetch，Worker 源码与 Cloudflare 部署完全不受影响。
+// 只有「非 JSON 模式」的 /chat/completions 才会被拦截（即学习助手对话）；
+// AI 出题要求 response_format: json_object，仍走真实接口。
+const MOCK_ENABLED = env.DEEPSEEK_MOCK === '1' || env.DEEPSEEK_MOCK === 'true';
+
+function mockCompanionReply(system, user) {
+  const train = '（本地模拟回复，未调用真实 DeepSeek。配置 DEEPSEEK_API_KEY 后即为真实回答。）\n';
+  const examMode = /考试模式/.test(system);
+  const stem = /^题干：(.+)$/m.exec(system)?.[1]?.trim() ?? '';
+  const points = /^知识点：(.+)$/m.exec(system)?.[1]?.trim() ?? '';
+  const tag = points ? `这题的点在「${points}」。` : '';
+
+  if (examMode) {
+    return (
+      train +
+      '考试进行中，我不能直接给答案哦。\n\n' +
+      tag +
+      '可以先这么做：\n1. 把题干里的限定条件逐条圈出来；\n' +
+      '2. 选项中出现「一定 / 完全 / 只能」这类绝对化表述的，优先怀疑；\n' +
+      '3. 剩下两个再回到定义上比一比。\n\n' +
+      (stem ? `（你现在这道：${stem.slice(0, 40)}…）` : '')
+    );
+  }
+
+  if (stem) {
+    const status = /正确答案：(.+)$/m.exec(system)?.[1]?.trim() ?? '';
+    return (
+      train +
+      `唔，这道题我看到啦：${stem.slice(0, 42)}${stem.length > 42 ? '…' : ''}\n\n` +
+      tag +
+      (status ? `标准答案确实是 ${status}，我们把它拆开看：` : '我们先把思路理一遍：') +
+      '\n1. 先抓住题干问的到底是「是什么」还是「为什么」；\n' +
+      '2. 把每个选项代回定义里试一遍，能直接矛盾的先划掉；\n' +
+      '3. 剩下的用你自己的话复述一次，能讲通就是懂了。'
+    );
+  }
+
+  return (
+    train +
+    `你问的是「${user.slice(0, 30)}${user.length > 30 ? '…' : ''}」。\n\n` +
+    '我先给你一个抓手：把这个问题拆成「定义 → 为什么这么设计 → 一个例子」三步来记，' +
+    '比背结论牢得多。\n\n' +
+    '想深入的话，可以告诉我你是在哪道题或哪个知识点上卡住的。'
+  );
+}
+
+if (MOCK_ENABLED) {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : (input?.url ?? String(input));
+    if (!/\/chat\/completions\/?$/.test(url)) return realFetch(input, init);
+
+    let body = {};
+    try {
+      body = JSON.parse(String(init?.body ?? '{}'));
+    } catch {
+      body = {};
+    }
+    // 出题流程依赖 JSON 输出，交给真实接口
+    if (body.response_format) return realFetch(input, init);
+
+    const messages = Array.isArray(body.messages) ? body.messages : [];
+    const system = messages.find((item) => item.role === 'system')?.content ?? '';
+    const user = [...messages].reverse().find((item) => item.role === 'user')?.content ?? '';
+    const reply = mockCompanionReply(system, user);
+
+    // 模拟一点点延迟，方便看到「正在输入」
+    await new Promise((resolve) => setTimeout(resolve, 650));
+
+    return new Response(
+      JSON.stringify({
+        choices: [{ message: { content: reply } }],
+        usage: { prompt_tokens: 640, completion_tokens: 180, total_tokens: 820 },
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  };
+  console.log('  ⚠ 已启用 DEEPSEEK_MOCK：学习助手回复由本地模拟生成，不会产生费用');
+}
+
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

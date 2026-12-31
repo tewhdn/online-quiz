@@ -25,3 +25,15 @@
 - Lucide：https://github.com/lucide-icons/lucide/blob/main/LICENSE
 - shadcn-vue：https://github.com/unovue/shadcn-vue/blob/main/LICENSE
 - Vben Admin：https://github.com/vbenjs/vue-vben-admin/blob/main/LICENSE
+
+## 形象素材
+
+「大肥鱼 / 鲸鱼娘」是 DeepSeek 社区自发形成的去中心化形象，**与深度求索公司无隶属关系，也不代表其官方立场**。
+
+| 素材 | 来源 | 许可证 | 用途 |
+| --- | --- | --- | --- |
+| Q 版大肥鱼角色设定图 | [TreapGoGo/deepseek-whale-girl](https://github.com/TreapGoGo/deepseek-whale-girl)（[资产库](https://treapgogo.github.io/deepseek-whale-girl/)） | MIT | 裁剪为 `apps/web/public/whale-avatar-96.png` 与 `whale-avatar-256.png`，用作聊天头像与悬浮按钮 |
+
+- 本项目只取该设定图的**面部特写**做圆形头像，未使用社区画廊中的其它作品（画廊内作品署名与许可各不相同，部分为 CC BY-NC-SA 4.0，需单独确认）
+- 仓库整体为 MIT，其 `LICENSE` 原文：https://github.com/TreapGoGo/deepseek-whale-girl/blob/main/LICENSE
+- 若需商用或二次分发，请自行复核上游许可与素材的原始作者（该资产库为社区整理，是否覆盖全部画作授权以其仓库说明为准）
