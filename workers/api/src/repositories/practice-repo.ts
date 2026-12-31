@@ -1,7 +1,7 @@
 import { ApiError } from '../utils/errors.ts';
 import { toJson } from '../utils/json.ts';
 import { startOfDay } from '../utils/time.ts';
-import { mapQuestion, questionByIdStatement, type QuestionRow } from './question-repo.ts';
+import { mapQuestion } from './question-repo.ts';
 import type { QuestionRecord, QuestionType } from '../types/models.ts';
 
 export interface PracticeSessionRecord {
@@ -30,22 +30,6 @@ interface PracticeSessionRow {
   status: 'active' | 'finished';
   started_at: number;
   finished_at: number | null;
-}
-
-export function mapPracticeSessionRow(row: PracticeSessionRow): PracticeSessionRecord {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    mode: row.mode,
-    filters: safeJson(row.filters),
-    questionIds: safeArray(row.question_ids),
-    totalQuestions: row.total_questions,
-    answeredCount: row.answered_count,
-    correctCount: row.correct_count,
-    status: row.status,
-    startedAt: row.started_at,
-    finishedAt: row.finished_at,
-  };
 }
 
 export async function createPracticeSession(
@@ -82,13 +66,91 @@ export async function createPracticeSession(
   };
 }
 
-export async function findPracticeSession(db: D1Database, id: string): Promise<PracticeSessionRecord | null> {
-  const row = await practiceSessionByIdStatement(db, id).first<PracticeSessionRow>();
-  return row ? mapPracticeSessionRow(row) : null;
+/**
+ * 创建练习会话并一次取回收藏状态。
+ * 两条 SQL 放进同一个 D1 batch，只消耗一次数据库往返。
+ */
+export async function createPracticeSessionWithFavorites(
+  db: D1Database,
+  input: {
+    id: string;
+    userId: string;
+    mode: string;
+    filters: Record<string, unknown>;
+    questionIds: string[];
+    startedAt: number;
+    /** 错题模式：会话已在取题时提前建好，这里只回填题目。 */
+    precreated?: boolean;
+  },
+): Promise<{ session: PracticeSessionRecord; favorites: Set<string> }> {
+  const questionIds = input.questionIds.slice(0, 200);
+  const insert = input.precreated
+    ? db
+        .prepare(
+          `UPDATE practice_sessions
+           SET mode = ?, filters = ?, question_ids = ?, total_questions = ?
+           WHERE id = ? AND user_id = ? AND status = 'active' AND total_questions = 0`,
+        )
+        .bind(input.mode, toJson(input.filters), toJson(input.questionIds), input.questionIds.length, input.id, input.userId)
+    : db
+        .prepare(
+          `INSERT INTO practice_sessions (id, user_id, mode, filters, question_ids, total_questions, answered_count, correct_count, status, started_at)
+           VALUES (?, ?, ?, ?, ?, ?, 0, 0, 'active', ?)`,
+        )
+        .bind(
+          input.id,
+          input.userId,
+          input.mode,
+          toJson(input.filters),
+          toJson(input.questionIds),
+          input.questionIds.length,
+          input.startedAt,
+        );
+  const placeholders = questionIds.map(() => '?').join(',');
+  const favoriteSelect = questionIds.length
+    ? db
+        .prepare(`SELECT question_id FROM favorites WHERE user_id = ? AND question_id IN (${placeholders})`)
+        .bind(input.userId, ...questionIds)
+    : null;
+  const results = favoriteSelect ? await db.batch([insert, favoriteSelect]) : await db.batch([insert]);
+  const favoriteRows = (results[1]?.results ?? []) as unknown as Array<{ question_id: string }>;
+  return {
+    session: {
+      id: input.id,
+      userId: input.userId,
+      mode: input.mode,
+      filters: input.filters,
+      questionIds: input.questionIds,
+      totalQuestions: input.questionIds.length,
+      answeredCount: 0,
+      correctCount: 0,
+      status: 'active',
+      startedAt: input.startedAt,
+      finishedAt: null,
+    },
+    favorites: new Set(favoriteRows.map((row) => row.question_id)),
+  };
 }
 
-export function practiceSessionByIdStatement(db: D1Database, id: string): D1PreparedStatement {
-  return db.prepare('SELECT * FROM practice_sessions WHERE id = ?').bind(id);
+export function mapPracticeSessionRow(row: PracticeSessionRow): PracticeSessionRecord {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    mode: row.mode,
+    filters: safeJson(row.filters),
+    questionIds: safeArray(row.question_ids),
+    totalQuestions: row.total_questions,
+    answeredCount: row.answered_count,
+    correctCount: row.correct_count,
+    status: row.status,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+  };
+}
+
+export async function findPracticeSession(db: D1Database, id: string): Promise<PracticeSessionRecord | null> {
+  const row = await db.prepare('SELECT * FROM practice_sessions WHERE id = ?').bind(id).first<PracticeSessionRow>();
+  return row ? mapPracticeSessionRow(row) : null;
 }
 
 export async function incrementPracticeSession(
@@ -96,22 +158,15 @@ export async function incrementPracticeSession(
   sessionId: string,
   isCorrect: boolean,
 ): Promise<void> {
-  await practiceSessionIncrementStatement(db, sessionId, isCorrect).run();
-}
-
-function practiceSessionIncrementStatement(
-  db: D1Database,
-  sessionId: string,
-  isCorrect: boolean,
-): D1PreparedStatement {
-  return db
+  await db
     .prepare(
       `UPDATE practice_sessions
        SET answered_count = answered_count + 1,
            correct_count = correct_count + ?
        WHERE id = ?`,
     )
-    .bind(isCorrect ? 1 : 0, sessionId);
+    .bind(isCorrect ? 1 : 0, sessionId)
+    .run();
 }
 
 export async function finishPracticeSession(db: D1Database, sessionId: string, finishedAt: number): Promise<void> {
@@ -165,98 +220,48 @@ export async function findAnswerBySessionQuestion(
   sessionId: string,
   questionId: string,
 ): Promise<AnswerRecord | null> {
-  const row = await answerBySessionQuestionStatement(db, sessionId, questionId).first<AnswerRecordRow>();
+  const row = await db
+    .prepare('SELECT * FROM answer_records WHERE session_id = ? AND question_id = ?')
+    .bind(sessionId, questionId)
+    .first<AnswerRecordRow>();
   return row ? mapAnswerRecord(row) : null;
 }
 
-export function answerBySessionQuestionStatement(
+export async function insertAnswerRecord(
   db: D1Database,
-  sessionId: string,
-  questionId: string,
-): D1PreparedStatement {
-  return db.prepare('SELECT * FROM answer_records WHERE session_id = ? AND question_id = ?').bind(sessionId, questionId);
-}
-
-export interface AnswerContext {
-  question: QuestionRecord | null;
-  session: PracticeSessionRecord | null;
-  existing: AnswerRecord | null;
-}
-
-/**
- * 提交答案前需要的题目、练习会话、是否已答题，一次 D1 batch 读完。
- * extraLeadingStatements 允许调用方把限流等独立语句合进同一个请求，进一步减少数据库往返。
- */
-export async function loadAnswerContext(
-  db: D1Database,
-  input: { questionId: string; sessionId: string | null },
-  extraLeadingStatements: D1PreparedStatement[] = [],
-): Promise<{ context: AnswerContext; extraResults: Array<{ results?: unknown[] }> }> {
-  const statements: D1PreparedStatement[] = [
-    ...extraLeadingStatements,
-    questionByIdStatement(db, input.questionId),
-  ];
-  if (input.sessionId) {
-    statements.push(practiceSessionByIdStatement(db, input.sessionId));
-    statements.push(answerBySessionQuestionStatement(db, input.sessionId, input.questionId));
-  }
-  const results = (await db.batch(statements)) as Array<{ results?: unknown[] }>;
-  const extraResults = results.slice(0, extraLeadingStatements.length);
-  let index = extraLeadingStatements.length;
-  const questionRow = (results[index++]?.results?.[0] ?? null) as QuestionRow | null;
-  let sessionRow: PracticeSessionRow | null = null;
-  let answerRow: AnswerRecordRow | null = null;
-  if (input.sessionId) {
-    sessionRow = (results[index++]?.results?.[0] ?? null) as PracticeSessionRow | null;
-    answerRow = (results[index++]?.results?.[0] ?? null) as AnswerRecordRow | null;
-  }
-  return {
-    context: {
-      question: questionRow ? mapQuestion(questionRow) : null,
-      session: sessionRow ? mapPracticeSessionRow(sessionRow) : null,
-      existing: answerRow ? mapAnswerRecord(answerRow) : null,
-    },
-    extraResults,
-  };
-}
-
-export interface AnswerRecordInput {
-  id: string;
-  userId: string;
-  sessionId: string | null;
-  questionId: string;
-  questionType: QuestionType;
-  userAnswer: string[];
-  isCorrect: boolean;
-  timeSpentMs: number;
-  source: 'practice' | 'mistake' | 'favorite' | 'exam';
-  createdAt: number;
-}
-
-function answerRecordInsertStatement(db: D1Database, input: AnswerRecordInput): D1PreparedStatement {
-  return db
-    .prepare(
-      `INSERT INTO answer_records
-        (id, user_id, session_id, question_id, question_type, user_answer, is_correct, time_spent_ms, source, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      input.id,
-      input.userId,
-      input.sessionId,
-      input.questionId,
-      input.questionType,
-      toJson(input.userAnswer),
-      input.isCorrect ? 1 : 0,
-      Math.max(0, Math.min(input.timeSpentMs, 3_600_000)),
-      input.source,
-      input.createdAt,
-    );
-}
-
-export async function insertAnswerRecord(db: D1Database, input: AnswerRecordInput): Promise<void> {
+  input: {
+    id: string;
+    userId: string;
+    sessionId: string | null;
+    questionId: string;
+    questionType: QuestionType;
+    userAnswer: string[];
+    isCorrect: boolean;
+    timeSpentMs: number;
+    source: 'practice' | 'mistake' | 'favorite' | 'exam';
+    createdAt: number;
+  },
+): Promise<void> {
   try {
-    await answerRecordInsertStatement(db, input).run();
+    await db
+      .prepare(
+        `INSERT INTO answer_records
+          (id, user_id, session_id, question_id, question_type, user_answer, is_correct, time_spent_ms, source, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        input.id,
+        input.userId,
+        input.sessionId,
+        input.questionId,
+        input.questionType,
+        toJson(input.userAnswer),
+        input.isCorrect ? 1 : 0,
+        Math.max(0, Math.min(input.timeSpentMs, 3_600_000)),
+        input.source,
+        input.createdAt,
+      )
+      .run();
   } catch (error) {
     if (String(error).includes('UNIQUE')) {
       throw ApiError.conflict('该题已经提交过答案，请勿重复提交');
@@ -273,24 +278,19 @@ export async function upsertWrongQuestion(
   db: D1Database,
   input: { id: string; userId: string; questionId: string; isCorrect: boolean; now: number },
 ): Promise<void> {
-  await wrongQuestionStatement(db, input).run();
-}
-
-function wrongQuestionStatement(
-  db: D1Database,
-  input: { id: string; userId: string; questionId: string; isCorrect: boolean; now: number },
-): D1PreparedStatement {
   if (input.isCorrect) {
     // 只更新已在错题本中的题目，避免把每道答对的题都塞进错题本
-    return db
+    await db
       .prepare(
         `UPDATE wrong_questions
          SET attempt_count = attempt_count + 1, last_result = 1, updated_at = ?
          WHERE user_id = ? AND question_id = ?`,
       )
-      .bind(input.now, input.userId, input.questionId);
+      .bind(input.now, input.userId, input.questionId)
+      .run();
+    return;
   }
-  return db
+  await db
     .prepare(
       `INSERT INTO wrong_questions
         (id, user_id, question_id, wrong_count, attempt_count, last_result, last_wrong_at, mastered, created_at, updated_at)
@@ -303,32 +303,111 @@ function wrongQuestionStatement(
          mastered = 0,
          updated_at = excluded.updated_at`,
     )
-    .bind(input.id, input.userId, input.questionId, input.now, input.now, input.now);
+    .bind(input.id, input.userId, input.questionId, input.now, input.now, input.now)
+    .run();
 }
 
 /**
- * 提交答案时一次 batch 写完：答题记录 + 练习进度 + 错题本。
- * 三条写入在同一个事务里，既减少数据库往返，也避免中途失败造成计数不一致。
+ * 原子写入一次作答：答案解析、会话计数、错题本一起提交。
+ * INSERT OR IGNORE + EXISTS(answer id) 保证重复提交不重复计数；
+ * 末尾 SELECT 返回实际落库的那条记录（重复时为首次记录）。
+ * 整组放进一个 D1 batch，一次往返完成，且会话不存在/题目已删除时会整体回滚。
  */
-export async function saveAnswerWithProgress(
+export async function recordAnswerAndProgress(
   db: D1Database,
-  input: { record: AnswerRecordInput; wrongId: string },
-): Promise<void> {
-  const { record } = input;
-  const statements: D1PreparedStatement[] = [answerRecordInsertStatement(db, record)];
-  if (record.sessionId) {
-    statements.push(practiceSessionIncrementStatement(db, record.sessionId, record.isCorrect));
+  input: {
+    answerId: string;
+    wrongId: string;
+    userId: string;
+    sessionId: string | null;
+    questionId: string;
+    questionType: QuestionType;
+    userAnswer: string[];
+    isCorrect: boolean;
+    timeSpentMs: number;
+    source: 'practice' | 'mistake' | 'favorite' | 'exam';
+    createdAt: number;
+  },
+): Promise<{ inserted: boolean; record: AnswerRecord | null }> {
+  const now = input.createdAt;
+  const statements: D1PreparedStatement[] = [
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO answer_records
+          (id, user_id, session_id, question_id, question_type, user_answer, is_correct, time_spent_ms, source, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        input.answerId,
+        input.userId,
+        input.sessionId,
+        input.questionId,
+        input.questionType,
+        toJson(input.userAnswer),
+        input.isCorrect ? 1 : 0,
+        Math.max(0, Math.min(input.timeSpentMs, 3_600_000)),
+        input.source,
+        now,
+      ),
+  ];
+
+  if (input.sessionId) {
+    statements.push(
+      db
+        .prepare(
+          `UPDATE practice_sessions
+           SET answered_count = answered_count + 1,
+               correct_count = correct_count + ?
+           WHERE id = ? AND EXISTS (SELECT 1 FROM answer_records WHERE id = ?)`,
+        )
+        .bind(input.isCorrect ? 1 : 0, input.sessionId, input.answerId),
+    );
   }
-  statements.push(
-    wrongQuestionStatement(db, {
-      id: input.wrongId,
-      userId: record.userId,
-      questionId: record.questionId,
-      isCorrect: record.isCorrect,
-      now: record.createdAt,
-    }),
-  );
-  await db.batch(statements);
+
+  if (input.isCorrect) {
+    statements.push(
+      db
+        .prepare(
+          `UPDATE wrong_questions
+           SET attempt_count = attempt_count + 1, last_result = 1, updated_at = ?
+           WHERE user_id = ? AND question_id = ? AND EXISTS (SELECT 1 FROM answer_records WHERE id = ?)`,
+        )
+        .bind(now, input.userId, input.questionId, input.answerId),
+    );
+  } else {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO wrong_questions
+            (id, user_id, question_id, wrong_count, attempt_count, last_result, last_wrong_at, mastered, created_at, updated_at)
+           SELECT ?, ?, ?, 1, 1, 0, ?, 0, ?, ?
+           WHERE EXISTS (SELECT 1 FROM answer_records WHERE id = ?)
+           ON CONFLICT(user_id, question_id) DO UPDATE SET
+             wrong_count = wrong_questions.wrong_count + 1,
+             attempt_count = wrong_questions.attempt_count + 1,
+             last_result = 0,
+             last_wrong_at = excluded.last_wrong_at,
+             mastered = 0,
+             updated_at = excluded.updated_at`,
+        )
+        .bind(input.wrongId, input.userId, input.questionId, now, now, now, input.answerId),
+    );
+  }
+
+  if (input.sessionId) {
+    statements.push(
+      db
+        .prepare('SELECT * FROM answer_records WHERE session_id = ? AND question_id = ?')
+        .bind(input.sessionId, input.questionId),
+    );
+  } else {
+    statements.push(db.prepare('SELECT * FROM answer_records WHERE id = ?').bind(input.answerId));
+  }
+
+  const results = await db.batch(statements);
+  const inserted = Number(results[0]?.meta?.changes ?? 0) > 0;
+  const row = (results[results.length - 1]?.results?.[0] ?? null) as AnswerRecordRow | null;
+  return { inserted, record: row ? mapAnswerRecord(row) : null };
 }
 
 /** 错题重练抽题：优先最近答错的、未掌握的题目。 */
@@ -544,71 +623,75 @@ export interface UserStats {
 
 export async function getUserStats(db: D1Database, userId: string, now: number, tzOffset: number): Promise<UserStats> {
   const dayStart = startOfDay(now, tzOffset);
-  // 全部合并进一次 D1 batch：9 条查询只走 1 次网络往返。
-  const statements = [
-    db
-      .prepare(
-        `SELECT COUNT(*) AS answered, SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correct
-         FROM answer_records WHERE user_id = ? AND created_at >= ?`,
-      )
-      .bind(userId, dayStart),
-    db
-      .prepare(
-        `SELECT COUNT(*) AS answered, SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correct
-         FROM answer_records WHERE user_id = ?`,
-      )
-      .bind(userId),
-    db
-      .prepare(
-        `SELECT COUNT(*) AS total, SUM(CASE WHEN mastered = 0 THEN 1 ELSE 0 END) AS pending
-         FROM wrong_questions WHERE user_id = ?`,
-      )
-      .bind(userId),
-    db.prepare('SELECT COUNT(*) AS c FROM favorites WHERE user_id = ?').bind(userId),
-    db.prepare("SELECT COUNT(*) AS c FROM exam_attempts WHERE user_id = ? AND status != 'in_progress'").bind(userId),
-    db.prepare('SELECT COUNT(*) AS c FROM practice_sessions WHERE user_id = ?').bind(userId),
-    db
-      .prepare(
-        `SELECT a.id, a.exam_id, a.score, a.total_score, a.submitted_at, e.title
-         FROM exam_attempts a JOIN exams e ON e.id = a.exam_id
-         WHERE a.user_id = ? AND a.status != 'in_progress'
-         ORDER BY a.submitted_at DESC LIMIT 1`,
-      )
-      .bind(userId),
-    db
-      .prepare(
-        `SELECT a.id, a.question_id, a.source, a.is_correct, a.created_at, q.stem, q.subject
-         FROM answer_records a JOIN questions q ON q.id = a.question_id
-         WHERE a.user_id = ? ORDER BY a.created_at DESC LIMIT 10`,
-      )
-      .bind(userId),
-    db
-      .prepare(
-        `SELECT date(created_at / 1000 + ? * 60, 'unixepoch') AS day,
-                COUNT(*) AS answered,
-                SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correct
-         FROM answer_records
-         WHERE user_id = ? AND created_at >= ?
-         GROUP BY day ORDER BY day ASC`,
-      )
-      .bind(tzOffset, userId, dayStart - 6 * 86_400_000),
-  ];
-  const [todayRes, totalRes, wrongRes, favoritesRes, examCountRes, practiceCountRes, lastExamRes, recentRes, activityRes] =
-    await db.batch(statements);
-  const firstRow = <T>(result: D1Result<unknown> | undefined): T | undefined =>
-    (result?.results?.[0] as T | undefined) ?? undefined;
-
-  const today = firstRow<{ answered: number; correct: number | null }>(todayRes);
-  const total = firstRow<{ answered: number; correct: number | null }>(totalRes);
-  const wrong = firstRow<{ total: number; pending: number | null }>(wrongRes);
-  const favorites = firstRow<{ c: number }>(favoritesRes);
-  const examCount = firstRow<{ c: number }>(examCountRes);
-  const practiceCount = firstRow<{ c: number }>(practiceCountRes);
-  const lastExamRow = firstRow<{ id: string; exam_id: string; score: number | null; total_score: number; submitted_at: number | null; title: string }>(
-    lastExamRes,
-  );
-  const recent = recentRes as { results?: Array<{ id: string; question_id: string; source: string; is_correct: number; created_at: number; stem: string; subject: string }> };
-  const activity = activityRes as { results?: Array<{ day: string; answered: number; correct: number | null }> };
+  const today = await db
+    .prepare(
+      `SELECT COUNT(*) AS answered, SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correct
+       FROM answer_records WHERE user_id = ? AND created_at >= ?`,
+    )
+    .bind(userId, dayStart)
+    .first<{ answered: number; correct: number | null }>();
+  const total = await db
+    .prepare(
+      `SELECT COUNT(*) AS answered, SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correct
+       FROM answer_records WHERE user_id = ?`,
+    )
+    .bind(userId)
+    .first<{ answered: number; correct: number | null }>();
+  const wrong = await db
+    .prepare(
+      `SELECT COUNT(*) AS total, SUM(CASE WHEN mastered = 0 THEN 1 ELSE 0 END) AS pending
+       FROM wrong_questions WHERE user_id = ?`,
+    )
+    .bind(userId)
+    .first<{ total: number; pending: number | null }>();
+  const favorites = await db
+    .prepare('SELECT COUNT(*) AS c FROM favorites WHERE user_id = ?')
+    .bind(userId)
+    .first<{ c: number }>();
+  const examCount = await db
+    .prepare("SELECT COUNT(*) AS c FROM exam_attempts WHERE user_id = ? AND status != 'in_progress'")
+    .bind(userId)
+    .first<{ c: number }>();
+  const practiceCount = await db
+    .prepare('SELECT COUNT(*) AS c FROM practice_sessions WHERE user_id = ?')
+    .bind(userId)
+    .first<{ c: number }>();
+  const lastExamRow = await db
+    .prepare(
+      `SELECT a.id, a.exam_id, a.score, a.total_score, a.submitted_at, e.title
+       FROM exam_attempts a JOIN exams e ON e.id = a.exam_id
+       WHERE a.user_id = ? AND a.status != 'in_progress'
+       ORDER BY a.submitted_at DESC LIMIT 1`,
+    )
+    .bind(userId)
+    .first<{ id: string; exam_id: string; score: number | null; total_score: number; submitted_at: number | null; title: string }>();
+  const recent = await db
+    .prepare(
+      `SELECT a.id, a.question_id, a.source, a.is_correct, a.created_at, q.stem, q.subject
+       FROM answer_records a JOIN questions q ON q.id = a.question_id
+       WHERE a.user_id = ? ORDER BY a.created_at DESC LIMIT 10`,
+    )
+    .bind(userId)
+    .all<{
+      id: string;
+      question_id: string;
+      source: string;
+      is_correct: number;
+      created_at: number;
+      stem: string;
+      subject: string;
+    }>();
+  const activity = await db
+    .prepare(
+      `SELECT date(created_at / 1000 + ? * 60, 'unixepoch') AS day,
+              COUNT(*) AS answered,
+              SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correct
+       FROM answer_records
+       WHERE user_id = ? AND created_at >= ?
+       GROUP BY day ORDER BY day ASC`,
+    )
+    .bind(tzOffset, userId, dayStart - 6 * 86_400_000)
+    .all<{ day: string; answered: number; correct: number }>();
 
   const todayAnswered = today?.answered ?? 0;
   const todayCorrect = today?.correct ?? 0;
@@ -637,7 +720,7 @@ export async function getUserStats(db: D1Database, userId: string, now: number, 
           submittedAt: lastExamRow.submitted_at,
         }
       : null,
-    recentRecords: (recent?.results ?? []).map((row) => ({
+    recentRecords: (recent.results ?? []).map((row) => ({
       id: row.id,
       questionId: row.question_id,
       source: row.source,
@@ -646,7 +729,7 @@ export async function getUserStats(db: D1Database, userId: string, now: number, 
       stem: row.stem.slice(0, 120),
       subject: row.subject,
     })),
-    dailyActivity: (activity?.results ?? []).map((row) => ({
+    dailyActivity: (activity.results ?? []).map((row) => ({
       date: row.day,
       answered: row.answered,
       correct: row.correct ?? 0,
@@ -728,26 +811,14 @@ function safeArray(value: string): string[] {
 }
 
 export async function favoriteIdsOf(db: D1Database, userId: string, questionIds: string[]): Promise<Set<string>> {
-  const ids = Array.from(new Set(questionIds));
+  const ids = Array.from(new Set(questionIds)).slice(0, 200);
   if (ids.length === 0) return new Set();
-  // D1 单条语句最多绑定 100 个参数：user_id 占 1 个，question_id 每片最多 90 个。
-  const CHUNK = 90;
-  const statements = [];
-  for (let i = 0; i < ids.length; i += CHUNK) {
-    const chunk = ids.slice(i, i + CHUNK);
-    const placeholders = chunk.map(() => '?').join(',');
-    statements.push(
-      db
-        .prepare(`SELECT question_id FROM favorites WHERE user_id = ? AND question_id IN (${placeholders})`)
-        .bind(userId, ...chunk),
-    );
-  }
-  const out = new Set<string>();
-  const results = (await db.batch(statements)) as Array<{ results?: Array<{ question_id: string }> }>;
-  for (const result of results) {
-    for (const row of result.results ?? []) out.add(row.question_id);
-  }
-  return out;
+  const placeholders = ids.map(() => '?').join(',');
+  const rows = await db
+    .prepare(`SELECT question_id FROM favorites WHERE user_id = ? AND question_id IN (${placeholders})`)
+    .bind(userId, ...ids)
+    .all<{ question_id: string }>();
+  return new Set((rows.results ?? []).map((row) => row.question_id));
 }
 
 export async function listRecentAnswers(
@@ -788,4 +859,55 @@ export async function listSessionAnswers(db: D1Database, sessionId: string): Pro
     .bind(sessionId)
     .all<AnswerRecordRow>();
   return (rows.results ?? []).map(mapAnswerRecord);
+}
+
+export interface PracticeViewSnapshot {
+  session: PracticeSessionRecord | null;
+  questions: QuestionRecord[];
+  favorites: Set<string>;
+  answers: AnswerRecord[];
+}
+
+/**
+ * 读取练习会话视图所需的四份数据。
+ * 四条 SQL 放进同一个 D1 batch：会话、题目、收藏、已答记录一次往返取回，
+ * 题目顺序严格按会话里的 question_ids 还原。用户不匹配时返回空数据。
+ */
+export async function loadPracticeViewSnapshot(
+  db: D1Database,
+  sessionId: string,
+  userId: string,
+): Promise<PracticeViewSnapshot> {
+  const sessionSql = 'SELECT * FROM practice_sessions WHERE id = ? AND user_id = ?';
+  const questionsSql = `
+    SELECT q.*
+    FROM json_each((SELECT question_ids FROM practice_sessions WHERE id = ? AND user_id = ?)) AS j
+    JOIN questions q ON q.id = j.value
+    WHERE q.status = 'published' AND q.deleted_at IS NULL
+    ORDER BY j.key`;
+  const favoritesSql = `
+    SELECT question_id FROM favorites
+    WHERE user_id = ?
+      AND question_id IN (
+        SELECT value FROM json_each(
+          (SELECT question_ids FROM practice_sessions WHERE id = ? AND user_id = ?)
+        )
+      )`;
+  const answersSql = 'SELECT * FROM answer_records WHERE session_id = ? AND user_id = ? ORDER BY created_at ASC';
+  const results = await db.batch([
+    db.prepare(sessionSql).bind(sessionId, userId),
+    db.prepare(questionsSql).bind(sessionId, userId),
+    db.prepare(favoritesSql).bind(userId, sessionId, userId),
+    db.prepare(answersSql).bind(sessionId, userId),
+  ]);
+  const sessionRows = (results[0]?.results ?? []) as unknown as PracticeSessionRow[];
+  const questionRows = (results[1]?.results ?? []) as unknown as Array<Parameters<typeof mapQuestion>[0]>;
+  const favoriteRows = (results[2]?.results ?? []) as unknown as Array<{ question_id: string }>;
+  const answerRows = (results[3]?.results ?? []) as unknown as AnswerRecordRow[];
+  return {
+    session: sessionRows[0] ? mapPracticeSessionRow(sessionRows[0]) : null,
+    questions: questionRows.map(mapQuestion),
+    favorites: new Set(favoriteRows.map((row) => row.question_id)),
+    answers: answerRows.map(mapAnswerRecord),
+  };
 }

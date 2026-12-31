@@ -88,17 +88,36 @@ export interface PracticeSessionInfo {
   finishedAt: number | null;
 }
 
+export interface PracticeAnswerKey {
+  questionId: string;
+  correctAnswer: string[];
+  explanation: string;
+}
+
 export interface PracticeSessionView {
   session: PracticeSessionInfo;
   questions: Question[];
+  /** 随会话一次性下发的判分信息，供前端零延迟判分。 */
+  keys: PracticeAnswerKey[];
   answers: Array<{ questionId: string; isCorrect: boolean; userAnswer: string[]; correctAnswer: string[]; explanation: string }>;
 }
 
 export interface PracticeStartResult {
   sessionId: string;
   questions: Question[];
+  keys: PracticeAnswerKey[];
   total: number;
   requested: number;
+}
+
+export interface MediaAsset {
+  id: string;
+  url: string;
+  filename: string;
+  mime: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
 }
 
 export interface MistakeItem {
@@ -302,8 +321,6 @@ export interface AttemptResult {
     flagged: boolean;
     correctAnswer: string[] | null;
     explanation: string | null;
-    /** 本题考试中使用过 AI 讲解，按规则不计分 */
-    aiAssisted?: boolean;
   }>;
 }
 
@@ -471,4 +488,53 @@ export interface ImportSummary {
   errors: Array<{ row: number; message: string }>;
   duplicateDetails: Array<{ row: number; existingId: string; similarity: number; reason: string }>;
   preview: Array<Record<string, unknown>>;
+}
+
+// ---------------------------------------------------------------------------
+// 大肥鱼 · AI 学习助手
+// ---------------------------------------------------------------------------
+
+/** 对话场景：考试模式下服务端不会接收答案与解析 */
+export type CompanionMode = 'none' | 'practice' | 'exam' | 'review';
+
+export interface CompanionOption {
+  key: string;
+  text: string;
+}
+
+export interface CompanionQuestionContext {
+  stem: string;
+  type?: string;
+  subject?: string;
+  category?: string;
+  knowledgePoints?: string[];
+  options?: CompanionOption[];
+  userAnswer?: string[];
+  answered?: boolean;
+  isCorrect?: boolean | null;
+  /** 考试模式下前端不会回传，服务端也会丢弃 */
+  correctAnswer?: string[];
+  explanation?: string;
+}
+
+export interface CompanionChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface CompanionReply {
+  reply: string;
+  model: string;
+  usage: { promptTokens: number | null; completionTokens: number | null; totalTokens: number | null };
+  quota: { limit: number; used: number; remaining: number; day: string };
+}
+
+export interface CompanionStatus {
+  enabled: boolean;
+  deepseekConfigured: boolean;
+  dailyLimit: number;
+  name: string;
+  used: number;
+  remaining: number;
+  day: string;
 }

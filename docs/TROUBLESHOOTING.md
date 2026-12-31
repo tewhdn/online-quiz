@@ -202,6 +202,65 @@ DeepSeek 账户问题或频率限制。充值或稍后重试。Cloudflare 免费
 - 默认 10MB 上限（`UPLOAD_MAX_BYTES`）
 - 空文件、损坏的 DOCX/PDF 会报错
 
+## AI 学习助手（大肥鱼）
+
+### 只想先看看效果，没有 / 不想用真实 Key
+
+在 `workers/api/.dev.vars` 里开启本地模拟（只对 `scripts/dev-server.mjs` 生效，不影响 Worker 与线上）：
+
+```
+DEEPSEEK_API_KEY=sk-local-mock-not-a-real-key
+DEEPSEEK_MOCK=1
+```
+
+- 桌宠的所有回复变成本地模拟文本，开头带「（本地模拟回复…）」字样，**不产生费用**
+- 模拟层会读取服务端拼好的提示词，所以能真实演示：题目上下文、已作答判定、考试模式拒绝给答案
+- AI 出题请求带 `response_format: json_object`，不会被拦截，仍走真实接口
+
+### 右下角没有鲸鱼娘桌宠
+
+按顺序排查：
+
+1. 是否已登录（桌宠只在登录后显示，登录/注册页不显示）
+2. `GET /api/v1/ai/companion` 返回的 `enabled` 是否为 `false`
+   - `AI_CHAT_ENABLED=false` → 改成 `true` 后重新部署
+   - 管理后台把「AI 出题」总开关关了 → 会同步停用助手，重新开启即可
+   - `deepseekConfigured=false` → 没配 `DEEPSEEK_API_KEY`
+3. 浏览器控制台是否有 `/whale-avatar-256.png` 加载失败（`public/` 里的头像没打包进去）
+
+### 桌宠出现了，但发消息后提示“大肥鱼暂时联系不上”
+
+前端已把服务端 5xx 转成学生能看懂的话，真实原因看 Worker 日志：
+
+```bash
+npx wrangler tail online-quiz
+```
+
+`ai_chat` 事件里会带 `requestId`、`mode`、`turns`、`usage`；再对照 `/api/v1/ai/chat` 的直接返回定位。
+
+### 提示“今天的对话次数已经用完”
+
+- 每用户每日条数由 `AI_CHAT_DAILY_LIMIT` 控制（默认 80）
+- 想看当天用量：`SELECT day, SUM(messages), SUM(total_tokens) FROM ai_chat_usage GROUP BY day ORDER BY day DESC LIMIT 7;`
+- 想给某人清零：`DELETE FROM ai_chat_usage WHERE user_id = ? AND day = ?;`
+- **注意**：上游调用失败会自动归还次数，正常不会白扣；如果发现次数被吞，检查 `releaseChatQuota` 是否被异常路径绕过
+
+### 考试页里问答案，它还是说出来了
+
+这是大模型的固有局限，不是配置问题。系统已做三层约束：
+
+1. 服务端在 `mode: "exam"` 时**强制丢弃**正确答案与解析（即使前端传了也不进提示词）
+2. 系统提示要求「绝对不直接给出最终答案或选项字母」
+3. 考试页挂件顶部写明「考试中：只讲思路，不给答案」
+
+但模型仍可能从题干自行推断。若考试诚信要求高，请把 `AI_CHAT_ENABLED` 设为 `false` 彻底关闭。
+
+### 对话越快越贵 / 想省钱
+
+- 下调 `AI_CHAT_MAX_OUTPUT_TOKENS`（默认 700，最低 128）
+- 下调 `AI_CHAT_DAILY_LIMIT`
+- 管理端 **AI 出题 → 用量** 里能看到每日对话条数与 token，`last7Days` 还给出趋势
+
 ---
 
 ## 考试

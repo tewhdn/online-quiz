@@ -6,6 +6,7 @@ import type { AttemptResult } from '../../types';
 import { answerText, formatDateTime, formatDuration, formatPercent, typeLabel } from '../../utils/format';
 import LoadingBlock from '../../components/LoadingBlock.vue';
 import QuestionOptions from '../../components/QuestionOptions.vue';
+import RichContent from '../../components/RichContent.vue';
 
 const route = useRoute();
 const result = ref<AttemptResult | null>(null);
@@ -131,10 +132,9 @@ onMounted(load);
               <span class="badge" :class="item.isCorrect ? 'badge-success' : item.answered ? 'badge-danger' : 'badge-warning'">
                 {{ item.isCorrect ? '正确' : item.answered ? '错误' : '未作答' }}
               </span>
-              <span v-if="item.aiAssisted" class="badge badge-warning">AI 辅助 · 不计分</span>
               <span class="tiny muted">第 {{ item.position }} 题</span>
             </div>
-            <p class="question-stem" style="font-size: 1rem">{{ item.stem }}</p>
+            <div class="question-stem" style="font-size: 1rem"><RichContent :text="item.stem" /></div>
             <QuestionOptions
               :options="item.options"
               :type="item.type"
@@ -145,7 +145,7 @@ onMounted(load);
             <div class="small" style="margin-top: 12px">
               <div>你的答案：<strong>{{ answerText(item.userAnswer, item.type) }}</strong></div>
               <div v-if="item.correctAnswer">正确答案：<strong>{{ answerText(item.correctAnswer, item.type) }}</strong></div>
-              <p v-if="item.explanation" class="muted" style="margin-top: 8px; white-space: pre-wrap">{{ item.explanation }}</p>
+              <div v-if="item.explanation" class="muted" style="margin-top: 8px"><RichContent :text="item.explanation" /></div>
             </div>
           </div>
           <p v-if="visibleQuestions.length === 0" class="muted small">太棒了，本次考试没有错题！</p>

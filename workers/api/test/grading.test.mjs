@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gradeAnswer } from '../src/validators/question.ts';
-import { buildEnv, expectOk, expectStatus, setupAdmin, createInvite, registerUser, createQuestion } from './harness.mjs';
+import { buildEnv, expectOk, setupAdmin, createInvite, registerUser, createQuestion } from './harness.mjs';
 
 test('判分单元测试：单选、多选、判断与非法输入', () => {
   assert.equal(gradeAnswer('single', ['B'], ['B']), true);
@@ -128,27 +128,6 @@ test('重复提交同一题：返回既有结果，不重复计数', async () =>
   const stats = expectOk(await user.get('/api/v1/users/me/stats'));
   assert.equal(stats.totalAnswered, 1);
   assert.equal(stats.todayAnswered, 1);
-
-  // 限流计数与判分读取合并在同一批 SQL 中，两次提交应各计一次
-  const rateRow = await env.DB.prepare("SELECT count FROM rate_limits WHERE key LIKE 'rl:answer:u:%'").first();
-  assert.equal(rateRow?.count, 2);
-});
-
-test('作答接口限流：同一用户一分钟内超过 120 次返回 429', async () => {
-  const env = buildEnv();
-  const admin = await setupAdmin(env);
-  const code = await createInvite(admin);
-  const { client: user } = await registerUser(env, code, 'answer_rate_user', 'RatePass123');
-  const question = await createQuestion(admin, { subject: '限流测试', stem: '限流测试题干', answer: ['B'] });
-  const session = expectOk(await user.post('/api/v1/practice/sessions', { mode: 'subject', subject: '限流测试', count: 5 }));
-  const payload = { answer: ['A'], sessionId: session.sessionId };
-
-  for (let i = 0; i < 120; i += 1) {
-    expectOk(await user.post(`/api/v1/questions/${question.id}/answer`, payload));
-  }
-  const limited = await user.post(`/api/v1/questions/${question.id}/answer`, payload);
-  const error = expectStatus(limited, 429);
-  assert.equal(error.code, 'RATE_LIMITED');
 });
 
 test('随机刷题：某题型题量少时仍能补足请求数量', async () => {

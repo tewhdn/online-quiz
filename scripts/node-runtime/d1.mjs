@@ -26,9 +26,7 @@ export class NodeD1Database {
     const results = [];
     try {
       for (const statement of statements) {
-        const sql = String(statement.sql ?? '').trim();
-        const isQuery = /^(select|with|pragma|explain)\b/i.test(sql);
-        results.push(isQuery ? statement.allSync() : statement.runSync());
+        results.push(statement.runSync());
       }
       this.db.exec('COMMIT');
       return results;
@@ -69,6 +67,11 @@ class NodeD1Statement {
   runSync(values = []) {
     const params = values.length > 0 ? normalizeParams(values) : this.params;
     const statement = this.db.prepare(this.sql);
+    // 真实 D1 的 batch 对 SELECT 也会返回结果集；node:sqlite 的 run() 不返回行。
+    if (/^\s*(SELECT|WITH|PRAGMA|EXPLAIN)\b/i.test(this.sql)) {
+      const rows = statement.all(...params);
+      return { success: true, results: rows, meta: { changes: 0, last_row_id: 0 } };
+    }
     const result = statement.run(...params);
     return {
       success: true,
@@ -89,15 +92,11 @@ class NodeD1Statement {
     return row;
   }
 
-  allSync(values = []) {
+  async all(...values) {
     const params = values.length > 0 ? normalizeParams(values) : this.params;
     const statement = this.db.prepare(this.sql);
     const rows = statement.all(...params);
     return { success: true, results: rows, meta: { changes: 0 } };
-  }
-
-  async all(...values) {
-    return this.allSync(values);
   }
 
   async run(...values) {

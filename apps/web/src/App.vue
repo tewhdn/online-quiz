@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue';
 import { NConfigProvider, NDialogProvider, NMessageProvider, darkTheme } from 'naive-ui';
 import { RouterView, useRoute, useRouter } from 'vue-router';
+import WhaleCompanion from './components/WhaleCompanion.vue';
 import { useAuthStore } from './stores/auth';
 import { useTheme } from './composables/useTheme';
 import { getThemeOverrides } from './theme/naive';
@@ -30,6 +31,8 @@ watch(
     <NMessageProvider placement="top" :max="3">
       <NDialogProvider>
         <RouterView />
+        <!-- 大肥鱼 AI 学习助手：登录后常驻，答题页面自动带上当前题目 -->
+        <WhaleCompanion />
       </NDialogProvider>
     </NMessageProvider>
   </NConfigProvider>

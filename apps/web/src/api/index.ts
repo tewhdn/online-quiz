@@ -13,6 +13,11 @@ import type {
   AttemptSummary,
   AuditLog,
   Category,
+  CompanionChatTurn,
+  CompanionMode,
+  CompanionQuestionContext,
+  CompanionReply,
+  CompanionStatus,
   ExamDetail,
   ExamPaper,
   ExamResultRow,
@@ -22,6 +27,7 @@ import type {
   ImportSummary,
   Invite,
   InviteUsage,
+  MediaAsset,
   MistakeItem,
   PracticeSessionView,
   PracticeStartResult,
@@ -79,8 +85,11 @@ export const questionApi = {
   filters: () => request<FilterOptions>('/questions/filters'),
   categories: (subject?: string) => request<Category[]>('/categories', { query: { subject } }),
   detail: (id: string) => request<Question>(`/questions/${id}`),
-  answer: (id: string, body: { answer: string[]; sessionId?: string; timeSpentMs?: number }) =>
-    request<AnswerResult>(`/questions/${id}/answer`, { method: 'POST', body }),
+  answer: (
+    id: string,
+    body: { answer: string[]; sessionId?: string; timeSpentMs?: number },
+    options?: { keepalive?: boolean },
+  ) => request<AnswerResult>(`/questions/${id}/answer`, { method: 'POST', body, keepalive: options?.keepalive }),
   toggleFavorite: (questionId: string, favorite: boolean) =>
     favorite
       ? request<{ favorited: boolean }>(`/favorites/${questionId}`, { method: 'POST' })
@@ -104,6 +113,15 @@ export const practiceApi = {
       { method: 'POST', body: {} },
     ),
   history: (query?: Query) => request<Array<Record<string, unknown>>>('/practice/history', { query }),
+};
+
+export const mediaApi = {
+  upload: (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request<MediaAsset>('/admin/media', { method: 'POST', formData: form });
+  },
+  remove: (id: string) => request<{ deleted: boolean }>(`/admin/media/${id}`, { method: 'DELETE' }),
 };
 
 export const mistakeApi = {
@@ -133,6 +151,17 @@ export const examApi = {
 
 export const announcementApi = {
   list: () => request<Announcement[]>('/announcements'),
+};
+
+/** 大肥鱼 · AI 学习助手（面向普通用户，与 admin 的 AI 出题接口无关） */
+export const companionApi = {
+  status: () => request<CompanionStatus>('/ai/companion'),
+  chat: (body: {
+    message: string;
+    mode: CompanionMode;
+    history: CompanionChatTurn[];
+    context?: CompanionQuestionContext | null;
+  }) => request<CompanionReply>('/ai/chat', { method: 'POST', body }),
 };
 
 export const adminApi = {
@@ -285,29 +314,6 @@ export const adminApi = {
     }>('/admin/settings'),
   updateSettings: (body: { siteName?: string; aiEnabled?: boolean; aiDailyTaskLimit?: number; aiMaxQuestions?: number }) =>
     request<{ updated: boolean }>('/admin/settings', { method: 'PUT', body }),
-};
-
-export interface AiExplainInput {
-  questionId?: string;
-  questionText?: string;
-  userAnswer?: string[];
-  mode?: 'explain' | 'simpler' | 'example';
-  followUp?: string;
-  /** 使用场景：练习 / 考试；考试场景需要 attemptId */
-  context?: 'practice' | 'exam';
-  attemptId?: string;
-  sessionId?: string;
-}
-
-export interface AiExplainResult {
-  text: string;
-  demo: boolean;
-  assist: 'wrongbook' | 'exam_void' | 'none';
-}
-
-/** 学生端 AI 解答：一次返回完整文本，打字机动画在前端本地做 */
-export const aiPetApi = {
-  explain: (body: AiExplainInput) => request<AiExplainResult>('/ai/explain', { method: 'POST', body }),
 };
 
 export { ApiClientError } from './client';

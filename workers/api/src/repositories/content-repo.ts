@@ -122,36 +122,6 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
-/**
- * 把「读旧值 + 原子自增」打包成同一个 D1 batch 里的两条语句。
- * 先读后写，不依赖事务内读到自己刚写入的行；调用方用旧值算出本次计数。
- */
-export function rateLimitBatchStatements(
-  db: D1Database,
-  key: string,
-  windowSeconds: number,
-  now: number,
-): { statements: D1PreparedStatement[]; windowMs: number; windowStart: number } {
-  const windowMs = windowSeconds * 1000;
-  const windowStart = Math.floor(now / windowMs) * windowMs;
-  return {
-    statements: [
-      db.prepare('SELECT count, window_start FROM rate_limits WHERE key = ?').bind(key),
-      db
-        .prepare(
-          `INSERT INTO rate_limits (key, window_start, count, updated_at) VALUES (?, ?, 1, ?)
-           ON CONFLICT(key) DO UPDATE SET
-             count = CASE WHEN rate_limits.window_start = excluded.window_start THEN rate_limits.count + 1 ELSE 1 END,
-             window_start = excluded.window_start,
-             updated_at = excluded.updated_at`,
-        )
-        .bind(key, windowStart, now),
-    ],
-    windowMs,
-    windowStart,
-  };
-}
-
 export async function hitRateLimit(
   db: D1Database,
   key: string,

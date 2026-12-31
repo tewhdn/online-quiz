@@ -6,6 +6,7 @@ import { difficultyLabel, formatDateTime, statusLabel, typeLabel } from '../../u
 import { useToast } from '../../composables/useToast';
 import LoadingBlock from '../../components/LoadingBlock.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
+import RichContent from '../../components/RichContent.vue';
 import { CheckCircle2 } from '@lucide/vue';
 
 interface EditablePayload {
@@ -277,7 +278,7 @@ onMounted(load);
             <span class="tiny muted">{{ formatDateTime(item.createdAt) }}</span>
           </div>
 
-          <p class="question-stem" style="font-size: 1rem">{{ payloadOf(item).stem }}</p>
+          <div class="question-stem" style="font-size: 1rem"><RichContent :text="payloadOf(item).stem" /></div>
 
           <div class="row" style="gap: 8px; margin-top: 10px; flex-wrap: wrap">
             <span v-for="option in payloadOf(item).options" :key="option.key" class="badge">
@@ -291,9 +292,9 @@ onMounted(load);
             </span>
           </div>
 
-          <p v-if="payloadOf(item).explanation" class="small muted" style="margin-top: 10px; white-space: pre-wrap">
-            解析：{{ payloadOf(item).explanation }}
-          </p>
+          <div v-if="payloadOf(item).explanation" class="small muted" style="margin-top: 10px">
+            解析：<RichContent :text="payloadOf(item).explanation" />
+          </div>
 
           <div v-for="message in item.validation.errors ?? []" :key="message" class="error-box" style="margin-top: 8px">
             {{ message }}

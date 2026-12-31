@@ -2,7 +2,7 @@ import { ApiError } from '../utils/errors.ts';
 import { parseJson, parseStringArray, toJson } from '../utils/json.ts';
 import type { QuestionOption, QuestionRecord, QuestionStatus, QuestionType } from '../types/models.ts';
 
-export interface QuestionRow {
+interface QuestionRow {
   id: string;
   type: QuestionType;
   subject: string;
@@ -122,28 +122,20 @@ export async function listQuestions(
   publicOnly: boolean,
 ): Promise<{ items: QuestionRecord[]; total: number }> {
   const { sql: whereSql, params } = buildWhere(filters, publicOnly);
+  const totalRow = await db.prepare(`SELECT COUNT(*) AS c FROM questions q ${whereSql}`).bind(...params).first<{ c: number }>();
   const order =
     filters.sort === 'oldest' ? 'q.created_at ASC' : filters.sort === 'difficulty' ? 'q.difficulty ASC, q.created_at DESC' : 'q.created_at DESC';
-  // COUNT 与列表一次 batch 发出，少一次 D1 往返
-  const [totalRes, rowsRes] = await db.batch([
-    db.prepare(`SELECT COUNT(*) AS c FROM questions q ${whereSql}`).bind(...params),
-    db
-      .prepare(`SELECT q.* FROM questions q ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`)
-      .bind(...params, filters.pageSize, filters.offset),
-  ]);
-  const totalRow = (totalRes?.results?.[0] as { c: number } | undefined) ?? undefined;
-  const rows = rowsRes as { results?: QuestionRow[] };
-  return { total: totalRow?.c ?? 0, items: (rows?.results ?? []).map(mapQuestion) };
+  const rows = await db
+    .prepare(`SELECT q.* FROM questions q ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`)
+    .bind(...params, filters.pageSize, filters.offset)
+    .all<QuestionRow>();
+  return { total: totalRow?.c ?? 0, items: (rows.results ?? []).map(mapQuestion) };
 }
 
 export async function findQuestionById(db: D1Database, id: string, includeDeleted = false): Promise<QuestionRecord | null> {
-  const row = await questionByIdStatement(db, id, includeDeleted).first<QuestionRow>();
-  return row ? mapQuestion(row) : null;
-}
-
-export function questionByIdStatement(db: D1Database, id: string, includeDeleted = false): D1PreparedStatement {
   const sql = includeDeleted ? 'SELECT * FROM questions WHERE id = ?' : 'SELECT * FROM questions WHERE id = ? AND deleted_at IS NULL';
-  return db.prepare(sql).bind(id);
+  const row = await db.prepare(sql).bind(id).first<QuestionRow>();
+  return row ? mapQuestion(row) : null;
 }
 
 export interface InsertQuestionInput {
@@ -458,7 +450,7 @@ export interface PickCriteria {
   excludeIds?: string[];
 }
 
-export async function pickRandomQuestions(db: D1Database, criteria: PickCriteria): Promise<QuestionRecord[]> {
+function buildPickQuery(criteria: PickCriteria): { sql: string; params: unknown[] } {
   const clauses: string[] = ["q.status = 'published'", 'q.deleted_at IS NULL', 'q.type = ?'];
   const params: unknown[] = [criteria.type];
   if (criteria.subject) {
@@ -484,11 +476,37 @@ export async function pickRandomQuestions(db: D1Database, criteria: PickCriteria
     params.push(...exclude);
   }
   const orderSql = criteria.order === 'sequence' ? 'ORDER BY q.created_at ASC, q.id ASC' : 'ORDER BY RANDOM()';
-  const rows = await db
-    .prepare(`SELECT q.* FROM questions q WHERE ${clauses.join(' AND ')} ${orderSql} LIMIT ?`)
-    .bind(...params, criteria.count)
-    .all<QuestionRow>();
+  params.push(criteria.count);
+  return {
+    sql: `SELECT q.* FROM questions q WHERE ${clauses.join(' AND ')} ${orderSql} LIMIT ?`,
+    params,
+  };
+}
+
+export async function pickRandomQuestions(db: D1Database, criteria: PickCriteria): Promise<QuestionRecord[]> {
+  const query = buildPickQuery(criteria);
+  const rows = await db.prepare(query.sql).bind(...query.params).all<QuestionRow>();
   return (rows.results ?? []).map(mapQuestion);
+}
+
+/**
+ * 多种题型一次抽题：三条随机 SQL 放进同一个 D1 batch，避免串行三次往返。
+ * 返回数组与 types 一一对应。
+ */
+export async function pickQuestionsByTypes(
+  db: D1Database,
+  criteria: Omit<PickCriteria, 'type'>,
+  types: QuestionType[],
+): Promise<QuestionRecord[][]> {
+  if (types.length === 0) return [];
+  const statements = types.map((type) => {
+    const query = buildPickQuery({ ...criteria, type });
+    return db.prepare(query.sql).bind(...query.params);
+  });
+  const results = await db.batch(statements);
+  return results.map((result) =>
+    ((result.results ?? []) as unknown as QuestionRow[]).map(mapQuestion),
+  );
 }
 
 export async function countAvailableQuestions(
@@ -576,18 +594,18 @@ export async function assertQuestionExists(db: D1Database, id: string): Promise<
 export async function findQuestionsByIds(db: D1Database, ids: string[]): Promise<QuestionRecord[]> {
   if (ids.length === 0) return [];
   const unique = Array.from(new Set(ids));
+  // json_each 让任意数量的 ID 共用一条 SQL（不受绑定参数上限影响），一次往返完成。
+  const rows = await db
+    .prepare(
+      `SELECT * FROM questions
+       WHERE id IN (SELECT value FROM json_each(?)) AND status = 'published' AND deleted_at IS NULL`,
+    )
+    .bind(JSON.stringify(unique))
+    .all<QuestionRow>();
   const map = new Map<string, QuestionRecord>();
-  for (let i = 0; i < unique.length; i += 40) {
-    const chunk = unique.slice(i, i + 40);
-    const placeholders = chunk.map(() => '?').join(',');
-    const rows = await db
-      .prepare(`SELECT * FROM questions WHERE id IN (${placeholders}) AND status = 'published' AND deleted_at IS NULL`)
-      .bind(...chunk)
-      .all<QuestionRow>();
-    for (const row of rows.results ?? []) {
-      const record = mapQuestion(row);
-      map.set(record.id, record);
-    }
+  for (const row of rows.results ?? []) {
+    const record = mapQuestion(row);
+    map.set(record.id, record);
   }
   return ids.map((id) => map.get(id)).filter((item): item is QuestionRecord => Boolean(item));
 }

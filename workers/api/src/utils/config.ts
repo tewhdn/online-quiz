@@ -16,6 +16,10 @@ export interface AppConfig {
   aiMaxInputChars: number;
   aiMaxOutputTokens: number;
   aiTimeoutMs: number;
+  /** 学习助手（大肥鱼）对话开关与限额 */
+  aiChatEnabled: boolean;
+  aiChatDailyLimit: number;
+  aiChatMaxOutputTokens: number;
   uploadMaxBytes: number;
   adminSetupToken: string;
 }
@@ -49,6 +53,9 @@ export function loadConfig(env: Env): AppConfig {
     aiMaxInputChars: intFromEnv(env.AI_MAX_INPUT_CHARS, 24_000, 500, 60_000),
     aiMaxOutputTokens: intFromEnv(env.AI_MAX_OUTPUT_TOKENS, 8_000, 512, 16_384),
     aiTimeoutMs: intFromEnv(env.AI_TIMEOUT_MS, 120_000, 10_000, 300_000),
+    aiChatEnabled: boolFromEnv(env.AI_CHAT_ENABLED, true),
+    aiChatDailyLimit: intFromEnv(env.AI_CHAT_DAILY_LIMIT, 80, 1, 1000),
+    aiChatMaxOutputTokens: intFromEnv(env.AI_CHAT_MAX_OUTPUT_TOKENS, 700, 128, 4096),
     uploadMaxBytes: intFromEnv(env.UPLOAD_MAX_BYTES, 10 * 1024 * 1024, 64 * 1024, 25 * 1024 * 1024),
     adminSetupToken: (env.ADMIN_SETUP_TOKEN ?? '').trim(),
   };
